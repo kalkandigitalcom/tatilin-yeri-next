@@ -469,13 +469,22 @@ export default function Footer({
               )}
             </div>
 
-            {/* MÜŞTERİ İŞLEMLERİ — rezervasyon durum sorgulama (mevcut href AYNEN) */}
-            <FooterLink href={localeHref("/rezervasyon-kontrol", locale)}>
-              <span className="inline-flex items-center gap-1.5 text-[13.5px]">
-                {dictionary.footer.checkReservation}
-                <ArrowRight size={12} strokeWidth={1.75} aria-hidden />
-              </span>
-            </FooterLink>
+            {/* TÜRSAB Dijital Doğrulama rozeti (Belge No 15258) — eskiden
+                burada olan "Rezervasyon Sorgula" linki alt bara taşındı. */}
+            <a
+              href="https://www.tursab.org.tr/tr/ddsv"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 transition-opacity duration-300 hover:opacity-85 motion-reduce:transition-none"
+            >
+              <Image
+                src="/brand/trust/tursab-dds-15258.png"
+                alt={dictionary.footer.tursabAlt}
+                width={290}
+                height={132}
+                className="h-24 md:h-28 w-auto object-contain"
+              />
+            </a>
           </div>
         </div>
 
@@ -506,11 +515,19 @@ export default function Footer({
                   )}
             </p>
 
-            {corporatePages.length > 0 && (
-              <nav
+            <nav
                 aria-label={dictionary.footer.corporateAriaLabel}
                 className="flex flex-wrap items-center gap-x-5 gap-y-2"
               >
+                {/* MÜŞTERİ İŞLEMLERİ — rezervasyon durum sorgulama (href AYNEN).
+                    İletişim şeridinden buraya taşındı. */}
+                <Link
+                  href={localeHref("/rezervasyon-kontrol", locale)}
+                  className="inline-flex items-center gap-1 font-medium text-[var(--color-stone-700)] hover:text-[#ED7926] transition-colors duration-300 motion-reduce:transition-none"
+                >
+                  {dictionary.footer.checkReservation}
+                  <ArrowRight size={11} strokeWidth={1.75} aria-hidden />
+                </Link>
                 {corporatePages.map((p) => (
                   <Link
                     key={p.id}
@@ -524,17 +541,9 @@ export default function Footer({
                   </Link>
                 ))}
               </nav>
-            )}
           </div>
 
           <div className="mt-6 pt-6 border-t border-[var(--color-stone-200)] flex flex-wrap items-center gap-6">
-            <Image
-              src="/brand/trust/tursab.png"
-              alt={dictionary.footer.tursabAlt}
-              width={290}
-              height={132}
-              className="h-8 w-auto object-contain opacity-80"
-            />
             <Image
               src="/brand/trust/payment-methods.png"
               alt={dictionary.footer.paymentMethodsAlt}
