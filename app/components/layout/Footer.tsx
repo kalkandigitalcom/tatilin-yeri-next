@@ -474,7 +474,11 @@ export default function Footer({
             <a
               href="https://www.tursab.org.tr/tr/ddsv"
               target="_blank"
-              rel="noopener noreferrer"
+              /* ⚠️ "noreferrer" KOYMA: TÜRSAB DDS, acentayı tıklamanın
+                 geldiği alan adından (Referer) bulur. Referer silinirse
+                 doğrulama sayfası boş açılır. Yalnız origin gönderilir. */
+              rel="noopener"
+              referrerPolicy="origin"
               className="shrink-0 transition-opacity duration-300 hover:opacity-85 motion-reduce:transition-none"
             >
               <Image
