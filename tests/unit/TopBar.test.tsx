@@ -488,7 +488,7 @@ describe("TopBar — Phase 10C dil değiştirici", () => {
      29-40) STATİK METİN ÇOKLU DİLİ (TR/EN/DE)
      ═══════════════════════════════════════════════════════════════
      TopBar'ın hardcoded TR metinleri MEVCUT `header` namespace'ine
-     taşındı (yeni namespace/provider/hook YOK). Marka adı "Costeralla
+     taşındı (yeni namespace/provider/hook YOK). Marka adı "Social Prime Holiday
      Travel" ÖZEL İSİM olduğu için ÇEVRİLMEZ; sosyal medya etiketleri
      (Instagram/Facebook/...) de marka adıdır. */
 
@@ -499,14 +499,14 @@ describe("TopBar — Phase 10C dil değiştirici", () => {
       settingsWith({ multilingual_enabled: multilingual })
     );
     render(<TopBar />);
-    await screen.findByText("Costeralla Travel");
+    await screen.findByText("Social Prime Holiday Travel");
   }
 
   it("29) TR ('/') → '7/24 Destek' ve TR belge satırı BİREBİR (regresyon)", async () => {
     await mountAt("/");
     expect(screen.getByText("7/24 Destek")).toBeInTheDocument();
     expect(
-      screen.getByText("TURSAB A Grubu Acenta · Belge No: 13303")
+      screen.getByText("TURSAB A Grubu Acenta · Belge No: 15258")
     ).toBeInTheDocument();
   });
 
@@ -519,7 +519,7 @@ describe("TopBar — Phase 10C dil değiştirici", () => {
     await mountAt("/en");
     expect(screen.getByText("24/7 Support")).toBeInTheDocument();
     expect(
-      screen.getByText("TURSAB Group A Agency · License No: 13303")
+      screen.getByText("TURSAB Group A Agency · License No: 15258")
     ).toBeInTheDocument();
     expect(screen.queryByText("7/24 Destek")).not.toBeInTheDocument();
   });
@@ -528,7 +528,7 @@ describe("TopBar — Phase 10C dil değiştirici", () => {
     await mountAt("/de");
     expect(screen.getByText("24/7 Support")).toBeInTheDocument();
     expect(
-      screen.getByText("TURSAB Agentur der Gruppe A · Lizenznr.: 13303")
+      screen.getByText("TURSAB Agentur der Gruppe A · Lizenznr.: 15258")
     ).toBeInTheDocument();
     expect(screen.queryByText("7/24 Destek")).not.toBeInTheDocument();
   });
@@ -539,14 +539,14 @@ describe("TopBar — Phase 10C dil değiştirici", () => {
     cleanup();
     await mountAt("/de/suche");
     expect(
-      screen.getByText("TURSAB Agentur der Gruppe A · Lizenznr.: 13303")
+      screen.getByText("TURSAB Agentur der Gruppe A · Lizenznr.: 15258")
     ).toBeInTheDocument();
   });
 
   it("33) MARKA ADI hiçbir dilde çevrilmez (özel isim)", async () => {
     for (const p of ["/", "/en", "/de"]) {
       await mountAt(p);
-      expect(screen.getByText("Costeralla Travel")).toBeInTheDocument();
+      expect(screen.getByText("Social Prime Holiday Travel")).toBeInTheDocument();
       cleanup();
     }
   });
@@ -562,7 +562,7 @@ describe("TopBar — Phase 10C dil değiştirici", () => {
     await mountAt("/", false);
     expect(screen.getByText("7/24 Destek")).toBeInTheDocument();
     expect(
-      screen.getByText("TURSAB A Grubu Acenta · Belge No: 13303")
+      screen.getByText("TURSAB A Grubu Acenta · Belge No: 15258")
     ).toBeInTheDocument();
     /* Dil değiştirici görünmez (mevcut davranış DEĞİŞMEDİ). */
     expect(screen.queryByLabelText(LANGUAGE_LABEL.tr)).not.toBeInTheDocument();
@@ -571,7 +571,7 @@ describe("TopBar — Phase 10C dil değiştirici", () => {
   it("36) belge NUMARASI üç dilde de AYNI (yalnız etiket çevrilir)", async () => {
     for (const p of ["/", "/en", "/de"]) {
       await mountAt(p);
-      expect(screen.getByText(/13303/)).toBeInTheDocument();
+      expect(screen.getByText(/15258/)).toBeInTheDocument();
       expect(screen.getByText(/TURSAB/)).toBeInTheDocument();
       cleanup();
     }
@@ -779,7 +779,7 @@ describe("TopBar — dictionary bütünlüğü ve source-lock", () => {
     for (const d of [tr, en, de]) {
       expect(d.header.agencyCredential).toContain("{no}");
       /* Numara çeviri metnine GÖMÜLMEZ (tek kaynak component'te). */
-      expect(d.header.agencyCredential).not.toContain("13303");
+      expect(d.header.agencyCredential).not.toContain("15258");
     }
   });
 
@@ -805,8 +805,8 @@ describe("TopBar — dictionary bütünlüğü ve source-lock", () => {
   });
 
   it("43) marka adı ve belge numarası KODDA kalır (çeviri kapsamı dışı)", () => {
-    expect(code.includes("Costeralla Travel")).toBe(true);
-    expect(code.includes("13303")).toBe(true);
+    expect(code.includes("Social Prime Holiday Travel")).toBe(true);
+    expect(code.includes("15258")).toBe(true);
   });
 
 });

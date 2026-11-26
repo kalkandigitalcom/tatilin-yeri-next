@@ -47,7 +47,7 @@ import { resolvePublicHome } from "@/lib/i18n/public-home";
    (settings şemasına dokunulmadı). Çeviri metninden AYRI tutulur ki
    numara üç dilde tekrarlanmasın; `header.agencyCredential`'ın `{no}`
    token'ına enjekte edilir. */
-const TURSAB_LICENSE_NO = "13303";
+const TURSAB_LICENSE_NO = "15258";
 
 /* `symbol` — kapalı tetikleyicide VE dropdown seçeneklerinde gösterilen
    para birimi sembolü (₺ / $ / € / £); ikisi de AYNI sunumu kullanır.
@@ -364,7 +364,7 @@ export default function TopBar() {
   const emailHref = settings.email?.trim() ? `mailto:${settings.email.trim()}` : null;
 
   /* ═══════════════════════════════════════════════════════════
-     🌊 TOPBAR REDESIGN — 3 bölüm: SOL (iletişim) / ORTA (Costeralla
+     🌊 TOPBAR REDESIGN — 3 bölüm: SOL (iletişim) / ORTA (Social Prime Holiday
      Travel · TURSAB) / SAĞ (sosyal + kur)
      ═══════════════════════════════════════════════════════════
      KORUNAN FONKSİYON (davranış/veri katmanı hiç dokunulmadı):
@@ -377,8 +377,8 @@ export default function TopBar() {
        - SOL: 7/24 Destek (küçük pulse-dot) + WhatsApp/Telefon/E-posta
          (settings-driven, md+ görünür — mobilde alanı sıkıştırmamak
          için gizli; kapsam notunda belirtildiği gibi izinli).
-       - ORTA: "Costeralla Travel" + "TURSAB A Grubu Acenta · Belge No:
-         13303" — bu aşamada HARDCODED (settings şemasına dokunulmadı).
+       - ORTA: "Social Prime Holiday Travel" + "TURSAB A Grubu Acenta · Belge No:
+         15258" — bu aşamada HARDCODED (settings şemasına dokunulmadı).
          Artık TÜM breakpoint'lerde görünür (eski `hidden md:flex`
          kaldırıldı). Hafif ışıltı: turuncu→mavi (#ED7926→#0973BA)
          gradient metin + ince, yavaş (4s) ışık geçişi sweep — mevcut
@@ -452,7 +452,7 @@ export default function TopBar() {
         )}
       </div>
 
-      {/* ORTA — Costeralla Travel · TURSAB (hardcoded, bkz. yorum bloğu).
+      {/* ORTA — Social Prime Holiday Travel · TURSAB (hardcoded, bkz. yorum bloğu).
           TÜM breakpoint'lerde görünür (zorunlu mobil görünürlük). */}
       <div className="relative flex-1 min-w-0 flex flex-col items-center justify-center overflow-hidden py-px">
         <div className="relative inline-flex flex-col items-center max-w-full">
@@ -468,7 +468,7 @@ export default function TopBar() {
               bg-gradient-to-r from-[#ED7926] to-[#0973BA]
             "
           >
-            Costeralla Travel
+            Social Prime Holiday Travel
           </span>
           <span
             className="

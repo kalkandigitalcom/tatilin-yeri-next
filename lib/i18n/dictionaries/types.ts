@@ -112,7 +112,7 @@ export type Dictionary = {
     supportBadge: string;
     /** ORTA blok 2. satır — `formatDictionaryString` ile `{no}`
      *  (belge numarası component'te sabit; TURSAB ÖZEL İSİM, çevrilmez).
-     *  ⚠️ Marka adı "Costeralla Travel" ÖZEL İSİMDİR ve dictionary'ye
+     *  ⚠️ Marka adı "Social Prime Holiday Travel" ÖZEL İSİMDİR ve dictionary'ye
      *  ALINMADI — hiçbir dilde çevrilmez. */
     agencyCredential: string;
     /** 🧭 Masaüstü mega menü (Bölgeler / Kategoriler) metinleri.
