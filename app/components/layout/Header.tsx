@@ -749,7 +749,7 @@ export default function Header({
                 alt={dictionary.footer.tursabAlt}
                 width={300}
                 height={300}
-                className="h-11 w-11 shrink-0 object-contain"
+                className="h-14 w-14 shrink-0 object-contain"
               />
             </div>
 
@@ -780,7 +780,7 @@ export default function Header({
                 alt={dictionary.footer.tursabAlt}
                 width={300}
                 height={300}
-                className="h-9 w-9 shrink-0 object-contain"
+                className="h-11 w-11 shrink-0 object-contain"
               />
 
               {/* 🛡️ MOBİL TEKLİF AL — eski görünür "Menü" yazısının
