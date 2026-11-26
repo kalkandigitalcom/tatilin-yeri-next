@@ -742,6 +742,15 @@ export default function Header({
               {/* Favorites shortcut (FAZ 36).
                  🛡️ FAZ 39C: variant prop kaldırıldı (dead). */}
               <HeaderFavoritesLink locale={locale} />
+
+              {/* TÜRSAB üyelik logosu — favorilerin sağında (desktop). */}
+              <Image
+                src="/brand/trust/tursab-logo.png"
+                alt={dictionary.footer.tursabAlt}
+                width={300}
+                height={300}
+                className="h-11 w-11 shrink-0 object-contain"
+              />
             </div>
 
             {/* 🛡️ MOBILE ACTIONS — search input + hamburger toggle.
@@ -764,6 +773,15 @@ export default function Header({
                  blokta → desktop cluster'daki kopya etkilenmez. Eski
                  drawer içi "Favorilerim" satırı kaldırıldı. */}
               <HeaderFavoritesLink locale={locale} />
+
+              {/* TÜRSAB üyelik logosu — favorilerin sağında (mobil). */}
+              <Image
+                src="/brand/trust/tursab-logo.png"
+                alt={dictionary.footer.tursabAlt}
+                width={300}
+                height={300}
+                className="h-9 w-9 shrink-0 object-contain"
+              />
 
               {/* 🛡️ MOBİL TEKLİF AL — eski görünür "Menü" yazısının
                  yerini aldı. Hamburger toggle'dan TAMAMEN bağımsız ayrı
