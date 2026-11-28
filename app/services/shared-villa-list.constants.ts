@@ -10,10 +10,10 @@
    (raw saat client'tan gelmez → adversarial TTL engeli).
 =============================================================== */
 export const ALLOWED_EXPIRATIONS = {
-  "1h": 1,
-  "3h": 3,
   "6h": 6,
   "24h": 24,
+  "3d": 72,
+  "7d": 168,
 } as const;
 
 export type ExpirationKey = keyof typeof ALLOWED_EXPIRATIONS;

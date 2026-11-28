@@ -63,10 +63,10 @@ const EXPIRATION_OPTIONS: ReadonlyArray<{
   key: ExpirationKey;
   label: string;
 }> = [
-  { key: "1h", label: "1 Saat" },
-  { key: "3h", label: "3 Saat" },
   { key: "6h", label: "6 Saat" },
   { key: "24h", label: "24 Saat" },
+  { key: "3d", label: "3 Gün" },
+  { key: "7d", label: "7 Gün" },
 ];
 
 /* 🚀 RENDER PAGINATION — sayfa başına gösterilecek kart sayısı.
@@ -1123,7 +1123,7 @@ export default function VillaListesiClient({
                 </div>
 
                 {/* 🕒 LINK SÜRESİ — pill segmented control.
-                    Frontend opaque key (1h/3h/6h/24h) gönderir;
+                    Frontend opaque key (6h/24h/3d/7d) gönderir;
                     backend ALLOWED_EXPIRATIONS map ile saate çevirir
                     (arbitrary TTL koruması). */}
                 <div className="space-y-1.5">

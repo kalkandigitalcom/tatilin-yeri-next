@@ -57,7 +57,7 @@ const TOKEN_RETRY_LIMIT = 2;
 /* ---------------------------------------------------------------
    ⏰ LINK EXPIRATION — server-side allow-list
    ---------------------------------------------------------------
-   Frontend opaque key gönderir ("1h" | "3h" | "6h" | "24h").
+   Frontend opaque key gönderir ("6h" | "24h" | "3d" | "7d").
    Backend bu map ile gerçek saate çevirir. Raw saat değerini
    frontend GÖNDERMEZ — adversarial caller arbitrary süre
    yazmasın diye.
