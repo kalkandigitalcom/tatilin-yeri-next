@@ -14,6 +14,7 @@ import { dbAdminNative as dbAdmin } from "@/lib/db/native";
    native→anon ters bağımlılık yaratmamak için helper burada; yalnız pure
    `normalizeSearchText` import edilir (client-safe TR-fold). */
 import { normalizeSearchText, escapeLikePattern } from "@/lib/search";
+import { maxGuestsForSearch } from "@/lib/search-guests";
 /* 🛡️ Villa Migration S7C2 — YALNIZ tip (erased; runtime eski sağlayıcı bağımlılığı
    YOK). `rpcReplaceVillaPrices`'ın anon ile byte-identical imzası için
    opsiyonel `client?` parametresinin tipi. Native gövde client'ı KULLANMAZ
@@ -625,6 +626,10 @@ export const villaAdminRepository = {
     }
     if (opts.guests) {
       q = q.gte("guests", opts.guests);
+      /* Üst sınır: N kişi aramasında en fazla N+4 kişilik villa
+         (bkz. lib/search-guests.ts). */
+      const maxGuests = maxGuestsForSearch(opts.guests);
+      if (maxGuests !== null) q = q.lte("guests", maxGuests);
     }
     q = q
       .order("sort_order", { ascending: true })
