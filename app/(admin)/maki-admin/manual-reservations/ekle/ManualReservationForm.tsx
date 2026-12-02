@@ -21,6 +21,7 @@ import {
   useConfirm,
 } from "@/app/components/admin/notifications/NotificationProvider";
 import { logActivity } from "@/lib/activity-log.client";
+import { reloadIfStaleServerAction } from "@/lib/stale-server-action";
 import VillaCombobox from "./VillaCombobox";
 import ActiveBlocksPanel from "./ActiveBlocksPanel";
 import {
@@ -78,7 +79,7 @@ export default function ManualReservationForm({
   initialVillaId,
 }: {
   villas:
-    | { id: string; title: string; slug?: string | null }[]
+    | { id: string; title: string; slug?: string | null; real_title?: string | null }[]
     | null;
   /* 🛡️ FAZ 29 — mode: create (default, backward-compat) | edit */
   mode?: "create" | "edit";
@@ -501,6 +502,14 @@ export default function ManualReservationForm({
       setCalendarKey((prev) => prev + 1);
       await fetchBlockedDates();
     } catch (err) {
+      /* Deploy sonrası eski sekme → sayfayı yenile (bkz. lib/stale-server-action). */
+      if (
+        reloadIfStaleServerAction(err, (m) =>
+          toast.info(m, { id: "manual-blok" })
+        )
+      ) {
+        return;
+      }
       const msg =
         err instanceof Error
           ? err.message

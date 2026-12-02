@@ -1631,9 +1631,12 @@ export const villaAdminRepository = {
      runtime AYNI. Tek fark `db` → `dbAdmin`.
   =============================================================== */
   async findAllIdTitleSlug() {
+    /* `real_title` (admin-only "Villanın Gerçek Adı") — manuel blok
+       ekle sayfasındaki villa arama kutusu gerçek adla da bulsun diye
+       eklendi. Yalnız admin sayfası çağırır; public'e gitmez. */
     return await dbAdmin
-      .from<{ id: string; title: string; slug: string }>("villa")
-      .select("id, title, slug")
+      .from<{ id: string; title: string; slug: string; real_title: string | null }>("villa")
+      .select("id, title, slug, real_title")
       .is("deleted_at", null);
   },
 

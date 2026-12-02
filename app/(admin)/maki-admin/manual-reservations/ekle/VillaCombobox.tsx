@@ -31,6 +31,8 @@ type VillaOption = {
   id: string;
   title: string | null;
   slug?: string | null;
+  /** Admin-only "Villanın Gerçek Adı" — aramada da eşleşir. */
+  real_title?: string | null;
 };
 
 type Props = {
@@ -74,7 +76,7 @@ export default function VillaCombobox({
     if (!q) return villas;
     return villas.filter((v) => {
       const haystack = normalizeSearchText(
-        (v.title || "") + " " + (v.slug || "")
+        (v.title || "") + " " + (v.slug || "") + " " + (v.real_title || "")
       );
       return haystack.includes(q);
     });
@@ -271,6 +273,12 @@ export default function VillaCombobox({
                       <span className="block truncate">
                         {v.title || "—"}
                       </span>
+                      {v.real_title?.trim() &&
+                        v.real_title.trim() !== (v.title || "").trim() && (
+                          <span className="block truncate text-[11.5px] text-[var(--color-stone-500)]">
+                            Gerçek ad: {v.real_title.trim()}
+                          </span>
+                        )}
                       {v.slug && (
                         <span className="block truncate text-[11px] text-[var(--color-stone-400)] font-mono">
                           /{v.slug}
