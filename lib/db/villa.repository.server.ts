@@ -1523,7 +1523,9 @@ export const villaAdminRepository = {
   async findAdminSelectList(activeOnly: boolean) {
     const baseQuery = dbAdmin
       .from("villa")
-      .select("id, title, slug, is_active, deleted_at");
+      /* real_title: admin-only gerçek ad — villa seçim kutularında
+         gerçek adla arama için (yalnız admin API'si döndürür). */
+      .select("id, title, slug, real_title, is_active, deleted_at");
     return await (activeOnly
       ? baseQuery
           .eq("is_active", true)

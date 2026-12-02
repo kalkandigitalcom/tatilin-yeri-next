@@ -40,7 +40,7 @@ type ManualReservationRow = {
   end_date: string;
   note: string | null;
   created_at: string;
-  villa: { title: string | null } | null;
+  villa: { title: string | null; real_title?: string | null } | null;
 };
 
 export default function Page() {

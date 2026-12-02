@@ -54,7 +54,8 @@ import { dbAdminNative as dbAdmin } from "@/lib/db/native";
    BYTE-IDENTICAL. Drift olmasın diye iki dosyada da literal kopya
    tutulur (cross-domain import yok — repository sahipliği boundary).
 =============================================================== */
-const SELECT_MANUAL_LIST_WITH_VILLA = `id, start_date, end_date, note, created_at, villa:villa_id ( title )`;
+/* real_title (admin-only gerçek ad) — liste aramasında da eşleşsin diye eklendi. */
+const SELECT_MANUAL_LIST_WITH_VILLA = `id, start_date, end_date, note, created_at, villa:villa_id ( title, real_title )`;
 
 /* Anon repo'daki `SELECT_MANUAL_DETAIL` literal'ı ile BYTE-IDENTICAL.
    Edit form hidrate yolu — alan set + sıra korunur (drift olmasın

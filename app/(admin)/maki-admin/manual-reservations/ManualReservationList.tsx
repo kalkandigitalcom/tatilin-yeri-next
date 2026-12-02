@@ -105,6 +105,8 @@ export default function ManualReservationList({ initialData }: any) {
       const haystack = normalizeSearchText(
         (it?.villa?.title || "") +
           " " +
+          (it?.villa?.real_title || "") +
+          " " +
           (it?.id || "") +
           " " +
           (it?.note || "") +
@@ -312,6 +314,13 @@ export default function ManualReservationList({ initialData }: any) {
                 <div className="font-medium text-[var(--color-stone-900)] truncate">
                   {item.villa?.title || "-"}
                 </div>
+                {item.villa?.real_title?.trim() &&
+                  item.villa.real_title.trim() !==
+                    (item.villa?.title || "").trim() && (
+                    <div className="text-[11.5px] text-[var(--color-stone-500)] truncate">
+                      Gerçek ad: {item.villa.real_title.trim()}
+                    </div>
+                  )}
                 {/* 🛡️ FAZ 29 — premium readable tarih.
                    ESKİ: 20.05.2026 → 23.05.2026
                    YENİ: 20 Mayıs 2026 → 23 Mayıs 2026 */}

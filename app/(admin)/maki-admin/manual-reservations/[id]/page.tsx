@@ -46,7 +46,7 @@ type ManualReservationRow = {
   created_at: string;
 };
 
-type VillaOption = { id: string; title: string };
+type VillaOption = { id: string; title: string; slug?: string | null; real_title?: string | null };
 
 export default function Page() {
   const params = useParams<{ id: string }>();
