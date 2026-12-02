@@ -768,7 +768,15 @@ export async function getVillasForAdminPage(opts: {
     villaAdminRepository.countForAdmin({ q, active, document }),
   ]);
 
-  const items = (rows as unknown as Villa[]).map(mapVilla);
+  /* real_title (admin-only gerçek ad) — yalnız bu admin operasyon
+     listesine eklenir; mapVilla (public de kullanır) DEĞİŞMEDİ. */
+  const items = (rows as unknown as Villa[]).map((row) => ({
+    ...mapVilla(row),
+    real_title:
+      typeof (row as { real_title?: unknown }).real_title === "string"
+        ? ((row as { real_title?: string }).real_title as string)
+        : null,
+  }));
 
   return {
     items,

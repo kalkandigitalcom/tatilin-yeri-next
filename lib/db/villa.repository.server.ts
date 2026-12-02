@@ -117,7 +117,10 @@ function buildVillaSearchOrClauseNative(q: string): string {
       .replace(/"/g, '\\"');
   const titleQuoted = `"%${escapeOrValue(normalizeSearchText(q))}%"`;
   const slugQuoted = `"%${escapeOrValue(q)}%"`;
-  return `search_title.ilike.${titleQuoted},slug.ilike.${slugQuoted}`;
+  /* real_title_search (mig 078, gerçek adın TR-fold kanonu) — admin
+     /maki-admin/villas araması villanın gerçek adıyla da bulsun.
+     Yalnız listForAdmin + admin count kullanır (public değil). */
+  return `search_title.ilike.${titleQuoted},real_title_search.ilike.${titleQuoted},slug.ilike.${slugQuoted}`;
 }
 
 export const villaAdminRepository = {

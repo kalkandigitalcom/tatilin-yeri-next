@@ -48,6 +48,8 @@ type VillaItem = {
   is_active?: boolean;
   images?: string[];
   slug?: string | null;
+  /** Admin-only "Villanın Gerçek Adı" — aramada da eşleşir. */
+  real_title?: string | null;
   [k: string]: unknown;
 };
 
@@ -194,7 +196,7 @@ export default function VillaOperationsList({
         <div className="admin-pill-search flex-1 min-w-[200px]">
           <Search size={14} className="text-[var(--admin-muted-2)]" />
           <input
-            placeholder="Mülk adı veya slug ara…"
+            placeholder="Mülk adı, gerçek ad veya slug ara…"
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
           />
@@ -536,6 +538,12 @@ function OperationsVillaCard({ villa }: { villa: VillaItem }) {
               <span className="mx-1.5 text-[var(--admin-border-strong)]">·</span>
               <span className="font-mono">#{String(villa.id).slice(0, 4)}</span>
             </p>
+            {villa.real_title?.trim() &&
+              villa.real_title.trim() !== (villa.title || "").trim() && (
+                <p className="text-[11.5px] text-[var(--admin-muted-2)] mt-0.5 truncate">
+                  Gerçek ad: {villa.real_title.trim()}
+                </p>
+              )}
           </div>
         </div>
 
