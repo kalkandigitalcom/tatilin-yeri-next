@@ -222,6 +222,7 @@ export const tr: Dictionary = {
     checkInOutTitle: "Villa Giriş & Çıkış Saatleri",
     checkInLabel: "Giriş · Check-in",
     checkOutLabel: "Çıkış · Check-out",
+    depositCardTitle: "Hasar Depozitosu",
     similarVillasTitle: "Benzer Villalar",
     readMore: "Devamını Oku",
     readLess: "Daha Az Göster",

@@ -214,6 +214,7 @@ export const en: Dictionary = {
     checkInOutTitle: "Villa Check-in & Check-out Times",
     checkInLabel: "Arrival · Check-in",
     checkOutLabel: "Departure · Check-out",
+    depositCardTitle: "Damage Deposit",
     similarVillasTitle: "Similar Villas",
     readMore: "Read More",
     readLess: "Show Less",

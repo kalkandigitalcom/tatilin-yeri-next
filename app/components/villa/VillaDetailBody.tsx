@@ -41,6 +41,7 @@ import MobileBookingCta from "@/app/components/villa/MobileBookingCta";
 import VillaInfoBar from "@/app/components/villa/VillaInfoBar";
 import VillaDetailTabs from "@/app/components/villa/VillaDetailTabs";
 import VillaMapModal from "@/app/components/villa/VillaMapModal";
+import VillaDepositCard from "@/app/components/villa/VillaDepositCard";
 import VillaDistancesSection, {
   type TranslatedDistance,
 } from "@/app/components/villa/VillaDistancesSection";
@@ -425,6 +426,14 @@ export default function VillaDetailBody({
                   locale={locale}
                 />
               </div>
+
+              {/* 🛡️ Hasar depozitosu — harita/yol tarifi kartının altı.
+                 Fiyat listesindeki depozito satırı AYNEN duruyor. */}
+              <VillaDepositCard
+                deposit={villa.deposit ?? null}
+                depositCurrency={villa.deposit_currency ?? null}
+                locale={locale}
+              />
             </aside>
           </div>
         </div>

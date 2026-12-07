@@ -214,6 +214,7 @@ export const de: Dictionary = {
     checkInOutTitle: "Villa An- & Abreisezeiten",
     checkInLabel: "Anreise · Check-in",
     checkOutLabel: "Abreise · Check-out",
+    depositCardTitle: "Kaution",
     similarVillasTitle: "Ähnliche Villen",
     readMore: "Mehr lesen",
     readLess: "Weniger anzeigen",

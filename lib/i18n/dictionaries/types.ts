@@ -344,6 +344,8 @@ export type Dictionary = {
     checkInOutTitle: string;
     checkInLabel: string;
     checkOutLabel: string;
+    /** Villa detay yan kolon depozito kartı başlığı. */
+    depositCardTitle: string;
     similarVillasTitle: string;
     /* 🛡️ PHASE 10G — CollapsibleDescription.tsx */
     readMore: string;
