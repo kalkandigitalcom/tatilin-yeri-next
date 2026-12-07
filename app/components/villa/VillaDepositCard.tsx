@@ -62,6 +62,17 @@ export default function VillaDepositCard({
           </p>
         </div>
       </div>
+
+      {/* Alınış / iade koşulu — ince ayraçlı, sol kenar vurgulu not. */}
+      <div className="mt-4 pt-4 border-t border-[var(--color-stone-100)]">
+        <p className="relative pl-3 text-[12.5px] leading-relaxed text-[var(--color-stone-600)]">
+          <span
+            aria-hidden="true"
+            className="absolute left-0 top-[3px] bottom-[3px] w-[2px] rounded-full bg-gradient-to-b from-[#ED7926] to-[#0973BA]"
+          />
+          {dict.villa.depositCardNote}
+        </p>
+      </div>
     </div>
   );
 }

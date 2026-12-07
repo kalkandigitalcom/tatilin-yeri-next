@@ -215,6 +215,8 @@ export const de: Dictionary = {
     checkInLabel: "Anreise · Check-in",
     checkOutLabel: "Abreise · Check-out",
     depositCardTitle: "Kaution",
+    depositCardNote:
+      "Die Kaution wird beim Check-in zusätzlich erhoben. Entsteht in der Villa kein Schaden, wird sie beim Check-out vollständig zurückerstattet.",
     similarVillasTitle: "Ähnliche Villen",
     readMore: "Mehr lesen",
     readLess: "Weniger anzeigen",

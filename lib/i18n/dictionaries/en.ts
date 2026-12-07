@@ -215,6 +215,8 @@ export const en: Dictionary = {
     checkInLabel: "Arrival · Check-in",
     checkOutLabel: "Departure · Check-out",
     depositCardTitle: "Damage Deposit",
+    depositCardNote:
+      "The damage deposit is collected separately at check-in. If no damage occurs at the villa, it is refunded in full at check-out.",
     similarVillasTitle: "Similar Villas",
     readMore: "Read More",
     readLess: "Show Less",

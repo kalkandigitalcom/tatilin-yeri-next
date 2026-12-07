@@ -223,6 +223,8 @@ export const tr: Dictionary = {
     checkInLabel: "Giriş · Check-in",
     checkOutLabel: "Çıkış · Check-out",
     depositCardTitle: "Hasar Depozitosu",
+    depositCardNote:
+      "Girişte hasar depozitosu ek olarak alınır. Villada herhangi bir hasar oluşmaması durumunda çıkışta eksiksiz olarak iade edilir.",
     similarVillasTitle: "Benzer Villalar",
     readMore: "Devamını Oku",
     readLess: "Daha Az Göster",
