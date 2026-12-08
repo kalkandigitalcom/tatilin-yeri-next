@@ -1438,7 +1438,9 @@ export const villaAdminRepository = {
   async findPricesForClone(villaId: string) {
     return await dbAdmin
       .from("villa_prices")
-      .select("start_date, end_date, price, currency")
+      /* `*` — migration 110 sonrası minimum_stay_nights da kopyalansın;
+         kolon henüz yoksa da sorgu bozulmaz. */
+      .select("*")
       .eq("villa_id", villaId);
   },
 
@@ -1986,6 +1988,8 @@ export const villaAdminRepository = {
       end_date: string;
       price: number;
       currency: string;
+      /** Migration 110 — dönem minimum gecesi (null → villa genel değeri). */
+      minimum_stay_nights?: number | null;
     }>,
   ) {
     return await dbAdmin.rpc("replace_villa_prices", {

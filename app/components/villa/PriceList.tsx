@@ -5,6 +5,7 @@ import { Calendar, Moon, ShieldCheck, Info } from "lucide-react";
 
 import { convertPrice, formatCurrency } from "@/lib/currency";
 import { normalizeDepositCurrency } from "@/lib/damage-deposit.helper";
+import { normalizeMinStayNights } from "@/lib/season-min-stay.helper";
 import { useCurrency } from "@/app/context/CurrencyContext";
 import { formatDateForLocale, parseLocalDate, formatLocalDate } from "@/lib/date-format";
 import { applyDiscountToDailyPrice, type DiscountRange } from "@/lib/price.engine";
@@ -89,6 +90,8 @@ type Price = {
   end_date: string;
   price: number;
   currency: string;
+  /** Migration 110 — dönem bazlı minimum gece; null → villa genel değeri. */
+  minimum_stay_nights?: number | null;
 };
 
 /* ===============================================================
@@ -132,6 +135,8 @@ type PriceSegment = {
   price: number;
   currency: string;
   discount: DiscountRange | null;
+  /** Ait olduğu fiyat döneminin minimum gecesi (migration 110). */
+  minStay: number | null;
 };
 
 /** "YYYY-MM-DD" + gün farkı → "YYYY-MM-DD" (LOCAL takvim aritmetiği,
@@ -184,6 +189,7 @@ function buildSeasonSegments(
         end_date: p.end_date,
         price: p.price,
         currency: p.currency,
+        minStay: normalizeMinStayNights(p.minimum_stay_nights),
         discount: null,
       });
       continue;
@@ -207,6 +213,7 @@ function buildSeasonSegments(
           end_date: addLocalDays(clippedStart, -1),
           price: p.price,
           currency: p.currency,
+          minStay: normalizeMinStayNights(p.minimum_stay_nights),
           discount: null,
         });
       }
@@ -217,6 +224,7 @@ function buildSeasonSegments(
         end_date: clippedEnd,
         price: p.price,
         currency: p.currency,
+        minStay: normalizeMinStayNights(p.minimum_stay_nights),
         discount: d,
       });
 
@@ -230,6 +238,7 @@ function buildSeasonSegments(
         end_date: p.end_date,
         price: p.price,
         currency: p.currency,
+        minStay: normalizeMinStayNights(p.minimum_stay_nights),
         discount: null,
       });
     }
@@ -297,7 +306,6 @@ export default function PriceList({
       )
     : 0;
 
-  const hasInfo = hasMinStay || hasDeposit;
 
   /* 🛡️ İndirim aralıklarını sezon fiyatlarının içine kronolojik olarak
      yerleştir (bkz. buildSeasonSegments yukarıda). discounts
@@ -401,6 +409,11 @@ export default function PriceList({
           }
           return null;
         })();
+        /* 🌙 Migration 110 — satırın kendi dönem minimum gecesi; yoksa
+           villa genel değeri (mevcut davranış). */
+        const segMinStay = seg.minStay ?? (hasMinStay ? (minimumStayNights as number) : null);
+        const segHasMinStay = segMinStay !== null && segMinStay > 0;
+        const segHasInfo = segHasMinStay || hasDeposit;
         const isOpen = openId === seg.key;
         /* Son sezon satırı — popover'ı yukarı doğru aç (aşağıda
            içerik/viewport sonu olabilir). Salt render-time hesap;
@@ -512,7 +525,7 @@ export default function PriceList({
                     (hover yok): tap ile toggle. Panel absolute
                     positioned → satır yüksekliği değişmez, layout
                     zıplamaz. */}
-                {hasInfo && (
+                {segHasInfo && (
                   <div
                     className="relative"
                     onMouseEnter={() => setOpenId(seg.key)}
@@ -550,13 +563,13 @@ export default function PriceList({
                           className="absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#ED7926] to-[#0973BA]"
                         />
                         <ul className="mt-1 space-y-2.5">
-                          {hasMinStay && (
+                          {segHasMinStay && (
                             <li className="flex items-center gap-2.5 text-[12.5px] text-[var(--color-stone-700)]">
                               <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#ED7926]/10 text-[#ED7926] shrink-0">
                                 <Moon size={12} strokeWidth={1.9} aria-hidden />
                               </span>
                               {formatDictionaryString(dict.price.minNights, {
-                                n: minimumStayNights as number,
+                                n: segMinStay as number,
                               })}
                             </li>
                           )}

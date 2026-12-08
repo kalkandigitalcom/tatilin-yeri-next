@@ -91,6 +91,8 @@ export async function savePricingData(
     end_date: string;
     price: number;
     currency: string;
+    /** Migration 110 — dönem minimum gecesi (null → villa genel değeri). */
+    minimum_stay_nights?: number | null;
   }[]
 ): Promise<void> {
   const auth = await authorizeAdminSession();

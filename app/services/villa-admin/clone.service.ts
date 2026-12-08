@@ -230,6 +230,7 @@ export async function cloneVilla(
       end_date: string;
       price: number;
       currency?: string | null;
+      minimum_stay_nights?: number | null;
     }[];
     if (prices.length > 0) {
       await setVillaPricesServer(
@@ -239,6 +240,7 @@ export async function cloneVilla(
           end_date: p.end_date,
           price: Number(p.price) || 0,
           currency: p.currency || undefined,
+          minimum_stay_nights: p.minimum_stay_nights ?? null,
         }))
       );
     }

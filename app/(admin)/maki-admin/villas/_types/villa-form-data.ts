@@ -298,6 +298,8 @@ export type VillaPriceRowState = {
   end_date: string;
   price: number;
   currency: string;
+  /** Migration 110 — dönem bazlı minimum gece; null → villa genel değeri. */
+  minimum_stay_nights?: number | null;
 };
 
 /* ---------------- RE-EXPORTS ----------------

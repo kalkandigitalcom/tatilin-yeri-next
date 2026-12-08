@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Save, Trash2, X, Loader2 } from "lucide-react";
+import { Save, Trash2, X, Loader2, Moon } from "lucide-react";
 
 /* ===============================================================
    🛡️ FAZ 3 — PricingRangeDrawer (PURE PRESENTATIONAL)
@@ -46,6 +46,8 @@ export default function PricingRangeDrawer({
   rangeNights,
   drawerPrice,
   drawerCurrency,
+  drawerMinStay = "",
+  setDrawerMinStay,
   drawerError,
   saving,
   setDrawerPrice,
@@ -59,6 +61,9 @@ export default function PricingRangeDrawer({
   rangeNights: number;
   drawerPrice: number;
   drawerCurrency: string;
+  /** Migration 110 — dönem minimum gecesi (boş = villa genel değeri). */
+  drawerMinStay?: string;
+  setDrawerMinStay?: (s: string) => void;
   drawerError: string;
   saving: boolean;
   setDrawerPrice: (n: number) => void;
@@ -229,6 +234,47 @@ export default function PricingRangeDrawer({
               </p>
             )}
           </div>
+
+          {/* Bu dönem için minimum gece — opsiyonel (migration 110).
+              Boş → villanın genel "Minimum Konaklama" değeri geçerli. */}
+          {setDrawerMinStay && (
+            <div className="space-y-1.5">
+              <label
+                htmlFor="pricing-min-stay"
+                className="text-[11px] tracking-[0.08em] uppercase font-semibold text-[var(--color-stone-500)] flex items-center gap-1.5"
+              >
+                <Moon size={12} className="text-[#ED7926]" aria-hidden />
+                Minimum gece{" "}
+                <span className="normal-case tracking-normal font-normal text-[var(--color-stone-400)]">
+                  (bu dönem, opsiyonel)
+                </span>
+              </label>
+              <input
+                id="pricing-min-stay"
+                type="number"
+                min={1}
+                step={1}
+                inputMode="numeric"
+                value={drawerMinStay}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  if (raw === "" || /^[0-9]+$/.test(raw)) setDrawerMinStay(raw);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void onSave();
+                  }
+                }}
+                className="input !py-2"
+                placeholder="Örn. 5"
+              />
+              <p className="text-[11px] text-[var(--color-stone-500)]">
+                Boş bırakırsan villanın genel minimum konaklama süresi geçerli olur.
+                Giriş günü bu döneme düşen rezervasyonlara uygulanır.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Footer — Sil / Kaydet */}

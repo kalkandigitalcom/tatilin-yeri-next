@@ -43,6 +43,8 @@ export type VillaPriceEmbed = {
    *  yalnız start_date ile çekiyor; /arama ve villa detail end_date
    *  de çekiyor. Tek tip iki kullanımı kapsasın. */
   end_date?: string | null;
+  /** Migration 110 — dönem bazlı minimum gece (yalnız SELECT * ile gelir). */
+  minimum_stay_nights?: number | null;
 };
 
 /* ---------------------------------------------------------------

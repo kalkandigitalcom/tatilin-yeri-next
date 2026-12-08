@@ -474,6 +474,7 @@ export default function EditVilla() {
                       end_date: p.end_date,
                       price: p.price,
                       currency: p.currency || "TRY",
+                      minimum_stay_nights: p.minimum_stay_nights ?? null,
                     }))
                   );
                 }}

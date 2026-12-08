@@ -4,6 +4,7 @@
    de native. Bu service yalnız server (public detay RSC + pricing/villa-edit
    action) → server-only native repo import'u güvenli. Method isimleri aynı. */
 import { villaAdminRepository } from "@/lib/db/villa.repository.server";
+import { normalizeMinStayNights } from "@/lib/season-min-stay.helper";
 
 // 🔥 DATE FORMAT
 const formatDate = (date: Date) => {
@@ -50,6 +51,8 @@ export async function setVillaPrices(
     price: number;
 
     currency?: string;
+
+    minimum_stay_nights?: number | string | null;
   }[]
 ) {
 
@@ -69,6 +72,9 @@ export async function setVillaPrices(
 
     currency:
       p.currency || "TRY",
+
+    /* Migration 110 — dönem minimum gecesi (geçersiz/boş → null). */
+    minimum_stay_nights: normalizeMinStayNights(p.minimum_stay_nights),
   }));
 
   /* FAZ 37: RPC delegation; parameter shape ({ p_villa_id, p_prices })

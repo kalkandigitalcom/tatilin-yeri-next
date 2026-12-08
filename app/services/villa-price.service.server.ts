@@ -1,5 +1,6 @@
 import "server-only";
 
+import { normalizeMinStayNights } from "@/lib/season-min-stay.helper";
 import { villaAdminRepository } from "@/lib/db/villa.repository.server";
 
 /* ===============================================================
@@ -48,6 +49,7 @@ export async function setVillaPricesServer(
     end_date: string | Date;
     price: number;
     currency?: string;
+    minimum_stay_nights?: number | string | null;
   }[]
 ): Promise<void> {
   /* Payload normalize (date format + currency fallback) eski service
@@ -61,6 +63,8 @@ export async function setVillaPricesServer(
       p.end_date instanceof Date ? formatDate(p.end_date) : p.end_date,
     price: p.price,
     currency: p.currency || "TRY",
+    /* Migration 110 — dönem minimum gecesi (geçersiz/boş → null). */
+    minimum_stay_nights: normalizeMinStayNights(p.minimum_stay_nights),
   }));
 
   const { error } = await villaAdminRepository.rpcReplaceVillaPrices(

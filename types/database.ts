@@ -264,6 +264,8 @@ export interface VillaPriceRow {
   currency: string;
   start_date: string;
   end_date: string | null;
+  /** Migration 110 — dönem bazlı minimum gece; null → villa genel değeri. */
+  minimum_stay_nights?: number | null;
 }
 
 /* 🛡️ Migration 079 — villa_discounts (ADIM 1: veri modeli).

@@ -106,6 +106,7 @@ import {
    gece kümesi + minStay + today verilir, karar döner). Mevcut min-stay/
    gap-fill mantığını BOZMAZ; yalnız orphan bırakan seçimi ek olarak eler. */
 import { evaluateOrphanGap } from "@/lib/stay-rules.helper";
+import { resolveMinStayNights } from "@/lib/season-min-stay.helper";
 /* 🛡️ FİYAT KAPSAMI — rezervasyon takvimlerinin ORTAK kuralı (motor
    semantiğinin aynısı; bkz. lib/price-coverage.ts). */
 import {
@@ -836,11 +837,18 @@ export function useBookingEngine(
          azsa → invalid
      `calculateNights` mevcut helper (lib/price.engine).
      ═══════════════════════════════════════════════════════════ */
+  /* 🌙 Migration 110 — dönem bazlı minimum gece. Giriş günü hangi fiyat
+     dönemine düşüyorsa o dönemin değeri; dönemde değer yoksa (veya giriş
+     seçilmediyse) villanın genel minimum_stay_nights değeri AYNEN. */
+  const effectiveMinimumStayNights = startDate
+    ? resolveMinStayNights(prices, formatDate(startDate), minimum_stay_nights)
+    : minimum_stay_nights;
+
   const minStayThreshold =
-    typeof minimum_stay_nights === "number" &&
-    Number.isFinite(minimum_stay_nights) &&
-    minimum_stay_nights >= 2
-      ? minimum_stay_nights
+    typeof effectiveMinimumStayNights === "number" &&
+    Number.isFinite(effectiveMinimumStayNights) &&
+    effectiveMinimumStayNights >= 2
+      ? effectiveMinimumStayNights
       : 0;
 
   const selectedNights =
@@ -909,7 +917,7 @@ export function useBookingEngine(
     return evaluateOrphanGap({
       fromKey: formatDate(startDate),
       toKey: formatDate(endDate),
-      minStayNights: minimum_stay_nights,
+      minStayNights: effectiveMinimumStayNights,
       occupiedNightKeys: occupied,
       todayKey: formatDate(today),
       orphanRuleEnabled: orphanGapRuleEnabled,

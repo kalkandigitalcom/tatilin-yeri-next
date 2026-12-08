@@ -13,6 +13,8 @@ export type PricingCanvasRange = {
   end_date: string;
   price: number;
   currency?: string | null;
+  /** Migration 110 — bu dönem için minimum gece; null → villa genel değeri. */
+  minimum_stay_nights?: number | null;
 };
 
 /** Main component props.

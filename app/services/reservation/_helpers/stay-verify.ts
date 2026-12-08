@@ -5,6 +5,8 @@ import { reservationRepository } from "@/lib/db/reservation.repository";
 import { villaAdminRepository } from "@/lib/db/villa.repository.server";
 import { fetchExternalCalendarStringsForVilla } from "@/lib/external-calendar.public.helper";
 import { formatLocalDate } from "@/lib/date-format";
+import { getVillaPrices } from "@/app/services/villa-price.service";
+import { resolveMinStayNights } from "@/lib/season-min-stay.helper";
 import {
   evaluateOrphanGap,
   occupiedNightsFromRanges,
@@ -71,19 +73,29 @@ export async function verifyPublicReservationStayRules(input: {
   let minStay: number | null = null;
   const occupied = new Set<string>();
   try {
-    const [configRes, blockedRes, externalStrings] = await Promise.all([
-      villaAdminRepository.findAvailabilityConfigById(villaId),
-      reservationRepository.getBlockedRanges(villaId),
-      fetchExternalCalendarStringsForVilla(villaId),
-    ]);
+    const [configRes, blockedRes, externalStrings, seasonPrices] =
+      await Promise.all([
+        villaAdminRepository.findAvailabilityConfigById(villaId),
+        reservationRepository.getBlockedRanges(villaId),
+        fetchExternalCalendarStringsForVilla(villaId),
+        getVillaPrices(villaId),
+      ]);
 
     const rawConfig = configRes?.data as
       | { minimum_stay_nights?: number | null }
       | null;
-    minStay =
+    const villaMinStay =
       typeof rawConfig?.minimum_stay_nights === "number"
         ? rawConfig.minimum_stay_nights
         : null;
+    /* 🌙 Migration 110 — giriş gününün düştüğü fiyat döneminin minimum
+       gecesi; dönemde değer yoksa villa genel değeri (frontend ile aynı). */
+    minStay =
+      resolveMinStayNights(
+        Array.isArray(seasonPrices) ? seasonPrices : [],
+        startKey,
+        villaMinStay
+      ) ?? null;
 
     // reservations(confirmed) + manual → [start,end) geceleri.
     // ⚠️ FRONTEND HİZALAMASI: useBookingEngine orphan occupied kümesine YALNIZ

@@ -13,6 +13,7 @@ import { Loader2 } from "lucide-react";
    villa-price.service / @/lib/db client bundle'a girmez). Write server
    tarafında session-aware client ile → RLS admin session aynen korunur. */
 import { loadPricingData, savePricingData } from "./pricing.action";
+import { normalizeMinStayNights } from "@/lib/season-min-stay.helper";
 /* 🛡️ İNDİRİM ÖNİZLEMESİ (UI-only) — villa_discounts okuması için
    DiscountsSection'ın ZATEN KULLANDIĞI aynı server action reuse
    edilir; yeni bir sorgu/action YOK. Yazma tarafına (saveDiscountData)
@@ -140,6 +141,8 @@ export default function PricingCalendarCanvas({
   const [drawerCurrency, setDrawerCurrency] =
     useState<string>("TRY");
   const [drawerError, setDrawerError] = useState<string>("");
+  /* Migration 110 — dönem minimum gecesi (boş string = villa genel değeri). */
+  const [drawerMinStay, setDrawerMinStay] = useState<string>("");
 
   const persistAndNotify = useCallback(
     async (updated: PricingCanvasRange[]): Promise<void> => {
@@ -153,6 +156,7 @@ export default function PricingCalendarCanvas({
             end_date: r.end_date,
             price: r.price,
             currency: r.currency || "TRY",
+            minimum_stay_nights: r.minimum_stay_nights ?? null,
           }))
         );
       }
@@ -188,6 +192,9 @@ export default function PricingCalendarCanvas({
           end_date: (p.end_date || "").toString().split("T")[0],
           price: Number(p.price) || 0,
           currency: p.currency || "TRY",
+          minimum_stay_nights: normalizeMinStayNights(
+            (p as { minimum_stay_nights?: unknown }).minimum_stay_nights
+          ),
         }));
         setPrices(normalized);
 
@@ -214,6 +221,7 @@ export default function PricingCalendarCanvas({
             end_date: (p.end_date || "").toString().split("T")[0],
             price: Number(p.price) || 0,
             currency: p.currency || "TRY",
+            minimum_stay_nights: normalizeMinStayNights(p.minimum_stay_nights),
           }))
           // boş satırları (legacy default) at
           .filter((p) => p.start_date && p.end_date);
@@ -267,6 +275,9 @@ export default function PricingCalendarCanvas({
       // existing range varsa onun currency'sini koru;
       // yoksa villa default currency'ye, o da yoksa TRY'ye düş
       setDrawerCurrency(existing?.currency || villa?.currency || "TRY");
+      setDrawerMinStay(
+        existing?.minimum_stay_nights ? String(existing.minimum_stay_nights) : ""
+      );
       setDrawerError("");
       setDrawerOpen(true);
     },
@@ -345,6 +356,7 @@ export default function PricingCalendarCanvas({
         price: Math.round(drawerPrice),
         // drawer'dan seçilen currency; mevcut range'inki yüklü gelmişse korunmuş olur
         currency: drawerCurrency || villa?.currency || "TRY",
+        minimum_stay_nights: normalizeMinStayNights(drawerMinStay),
       };
       const updated = applyRangeUpsert(prices, newRange);
       await persistAndNotify(updated);
@@ -522,6 +534,8 @@ export default function PricingCalendarCanvas({
           rangeNights={rangeNights}
           drawerPrice={drawerPrice}
           drawerCurrency={drawerCurrency}
+          drawerMinStay={drawerMinStay}
+          setDrawerMinStay={setDrawerMinStay}
           drawerError={drawerError}
           saving={saving}
           setDrawerPrice={setDrawerPrice}

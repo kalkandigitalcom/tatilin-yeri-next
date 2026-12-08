@@ -120,6 +120,8 @@ export type VillaPriceInput = {
   end_date: string | Date;
   price: number;
   currency?: string;
+  /** Migration 110 — dönem bazlı minimum gece; null → villa genel değeri. */
+  minimum_stay_nights?: number | null;
 };
 
 /** create + update için ortak payload. */
