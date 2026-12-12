@@ -264,6 +264,11 @@ export default function VillaListesiClient({
   /* 🛡️ Client-side UI search — rezervasyonlar ekranı paritesi (ADMIN'E
      ÖZEL). Title / location adı / slug / id; diğer filtrelerle AND. */
   const [search, setSearch] = useState<string>("");
+  /* Durum filtresi — Tümü / Aktif / Pasif (yalnız bu sayfanın listesi).
+     is_active verilmemiş satır aktif sayılır (mevcut kart davranışı). */
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "passive">(
+    "all"
+  );
 
   /* Date → YYYY-MM-DD string (local, TZ-drift'siz). */
   const start = useMemo(
@@ -431,8 +436,15 @@ export default function VillaListesiClient({
       villaFeatureMap,
       search,
     };
-    return villas.filter((v) => matchesBaseFilters(v, f));
+    return villas.filter((v) => {
+      if (statusFilter !== "all") {
+        const isActive = v.is_active !== false;
+        if (statusFilter === "active" ? !isActive : isActive) return false;
+      }
+      return matchesBaseFilters(v, f);
+    });
   }, [
+    statusFilter,
     villas,
     expandedLocationIds,
     guestsNum,
@@ -550,6 +562,7 @@ export default function VillaListesiClient({
      müsaitlik yalnız `start`/`end` değişince yeniden çözülür ve o
      değişim imzada zaten var. */
   const filterSignature = [
+    statusFilter,
     search,
     regionIds.join(","),
     categoryIds.join(","),
@@ -772,12 +785,29 @@ export default function VillaListesiClient({
         <span className="text-[12px] text-[var(--admin-muted-2)] px-2">
           {filtered.length} villa
         </span>
+        {/* DURUM — Tümü / Aktif / Pasif (yalnız bu listeyi süzer). */}
+        <select
+          value={statusFilter}
+          onChange={(e) =>
+            setStatusFilter(
+              e.target.value === "active" || e.target.value === "passive"
+                ? e.target.value
+                : "all"
+            )
+          }
+          className="input ml-auto w-auto"
+          aria-label="Durum"
+        >
+          <option value="all">Tümü</option>
+          <option value="active">Aktif</option>
+          <option value="passive">Pasif</option>
+        </select>
         {/* 🛡️ SIRALAMA — public /arama allow-list. Filtre grid'i (4 kolon)
            byte-identical kalsın diye search bar'a eklendi. */}
         <select
           value={sort}
           onChange={(e) => setSort(parsePublicSort(e.target.value))}
-          className="input ml-auto w-auto"
+          className="input w-auto"
           aria-label="Sıralama"
         >
           <option value="smart">Varsayılan</option>
