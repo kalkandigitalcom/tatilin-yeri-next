@@ -51,3 +51,23 @@ export function resolveMinStayNights(
   }
   return villaDefault;
 }
+
+/**
+ * Arama/listeleme elemesi: aranan gece sayısı, giriş gününe göre geçerli
+ * minimum konaklamadan KISA mı? Rezervasyon motoruyla aynı eşik: minimum
+ * < 2 ise sınır yok (false). Gece sayısı geçersizse (≤0) eleme yapılmaz.
+ * Boşluk doldurma istisnası burada UYGULANMAZ (yalnız rezervasyonda).
+ */
+export function isBelowMinStay(
+  nights: number,
+  prices: ReadonlyArray<SeasonMinStayRange> | null | undefined,
+  checkInKey: string | null | undefined,
+  villaDefault: number | null | undefined
+): boolean {
+  if (!Number.isFinite(nights) || nights <= 0) return false;
+  const min = normalizeMinStayNights(
+    resolveMinStayNights(prices, checkInKey, villaDefault)
+  );
+  if (min === null || min < 2) return false;
+  return nights < min;
+}

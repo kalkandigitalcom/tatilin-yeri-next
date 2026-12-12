@@ -20,6 +20,7 @@ import AdminDateRangePicker from "@/app/components/admin/shared/AdminDateRangePi
    Reservations(pending/confirmed) + manual_reservations + external
    (is_active) half-open [start,end) overlap birleşimi. */
 import { getBlockedVillaIdsAction } from "@/lib/availability.action";
+import type { SeasonMinStayRange } from "@/lib/season-min-stay.helper";
 
 import VillaCard from "@/app/components/villa/VillaCard";
 import {
@@ -53,6 +54,7 @@ import {
   formatAdminYmd,
   isAdminDateRange,
   isVisibleForDateRange,
+  failsAdminMinStay,
   matchesBaseFilters,
   type AdminVillaFilters,
 } from "../_lib/villa-listesi-filters";
@@ -135,6 +137,10 @@ export type VillaListesiRow = {
    *  paylaşılırsa /liste'de özel link (/v/[token]) ile açılır. Verilmezse
    *  aktif kabul edilir (eski davranış). */
   is_active?: boolean;
+  /** 🌙 Dönem bazlı minimum gece aralıkları + villa genel değeri
+   *  (tarihli aramada minimum konaklama elemesi). */
+  minStayRanges?: SeasonMinStayRange[];
+  villaMinStay?: number | null;
 };
 
 export type LocationOption = {
@@ -378,8 +384,19 @@ export default function VillaListesiClient({
               .catch(() => null)
           )
         );
+        const villaById = new Map(villas.map((v) => [v.id, v]));
         for (const id of poolIds) {
-          if (results.some((bs) => bs !== null && !bs.has(id))) {
+          const fv = villaById.get(id);
+          /* 🌙 Kaydırılmış pencere müsait OLMALI ve o pencerenin giriş
+             gününe göre minimum konaklamayı karşılamalı. */
+          if (
+            results.some(
+              (bs, i) =>
+                bs !== null &&
+                !bs.has(id) &&
+                !(fv && failsAdminMinStay(fv, windows[i].start, windows[i].end))
+            )
+          ) {
             available.add(id);
           }
         }
@@ -389,7 +406,7 @@ export default function VillaListesiClient({
     return () => {
       cancelled = true;
     };
-  }, [flexKey, rangeKey, blockedState, start, end]);
+  }, [flexKey, rangeKey, blockedState, start, end, villas]);
 
   /* 🛡️ Migration 050 — dropdown yalnız grup kökleri (name === group). */
   const rootLocations = useMemo(

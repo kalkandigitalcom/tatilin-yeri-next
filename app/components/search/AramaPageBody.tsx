@@ -83,6 +83,10 @@ import {
   getCachedVillaTypes,
 } from "@/lib/cache.helpers";
 import { isUuid } from "@/lib/slug";
+import {
+  isBelowMinStay,
+  type SeasonMinStayRange,
+} from "@/lib/season-min-stay.helper";
 /* 🛡️ FAZ 35 — Review stats batch (no N+1): tek SQL ile tüm villa
    yorumlarının aggregate'i. Filter-dependent main query'den bağımsız;
    tüm villaları kapsar. JS-side merge sonrası VillaCard'a aktarılır. */
@@ -725,7 +729,11 @@ export default async function AramaPageBody({
       currency: string | null;
       start_date: string | null;
       end_date: string | null;
+      /** Migration 110 — dönem bazlı minimum gece. */
+      minimum_stay_nights?: number | null;
     }> | null;
+    /** Villa genel minimum konaklama (select("*") ile geliyor). */
+    minimum_stay_nights?: number | null;
     /* 🛡️ villa_discounts — villa detay (`getVillaDiscounts`) ile AYNI
        kayıtlar. `calculateGrandTotal`'ın ZATEN var olan opsiyonel
        `discounts` parametresine geçirilir; fiyat motoru DEĞİŞMEDİ.
@@ -784,6 +792,10 @@ export default async function AramaPageBody({
      *  Ana tarih/fiyat/href AKIŞI DEĞİŞMEZ; VillaCard yalnız fiyat
      *  yerine "±3 gün içinde müsait" gösterir. */
     isFlexible?: boolean;
+    /** 🌙 Minimum konaklama filtresi için (yalnız sunucu tarafı eleme;
+     *  karta/fiyata etkisi YOK). Dönem aralıkları + villa genel değeri. */
+    _minStayRanges: SeasonMinStayRange[];
+    _villaMinStay: number | null;
   };
 
   const villasSource: AramaVillaRaw[] =
@@ -912,6 +924,13 @@ export default async function AramaPageBody({
       bathrooms: v.bathrooms,
       guests: v.guests,
       prices,
+      _minStayRanges: rawPrices.map((p) => ({
+        start_date: p?.start_date ?? null,
+        end_date: p?.end_date ?? null,
+        minimum_stay_nights: p?.minimum_stay_nights ?? null,
+      })),
+      _villaMinStay:
+        typeof v.minimum_stay_nights === "number" ? v.minimum_stay_nights : null,
       discounts,
       cleaning_fee: Number(v.cleaning_fee || 0),
       cleaning_currency: v.cleaning_currency || "TRY",
@@ -955,10 +974,24 @@ export default async function AramaPageBody({
      ile aynı). Kapsam `daily.original > 0` ile ölçülür → kur/indirimden
      bağımsız; TRY + {TRY:1} yalnız zorunlu parametre. Tarihsiz arama ve
      esnek havuz (`villas` + `blockedSet`) etkilenmez. */
+  /* 🌙 MİNİMUM KONAKLAMA — tarihli aramada, aranan gece sayısı villanın
+     geçerli minimum konaklamasından KISAYSA villa listelenmez (rezervasyon
+     zaten reddederdi). Kural rezervasyon motoruyla AYNI: giriş gününün
+     düştüğü fiyat döneminin minimumu, yoksa villa genel değeri; <2 →
+     sınır yok (bkz. lib/season-min-stay.helper.ts). Boşluk doldurma
+     istisnası aramada UYGULANMAZ (karar: basit yol). */
+  const failsMinStay = (
+    v: AramaVillaNormalized,
+    s: string,
+    e: string
+  ): boolean =>
+    isBelowMinStay(calculateNights(s, e), v._minStayRanges, s, v._villaMinStay);
+
   const visibleVillas: AramaVillaNormalized[] = hasDateRange
     ? villas.filter(
         (v) =>
           !blockedSet.has(String(v.id)) &&
+          !failsMinStay(v, start!, end!) &&
           calculateGrandTotal({
             start: start!,
             end: end!,
@@ -1008,8 +1041,19 @@ export default async function AramaPageBody({
         windows.map((w) => getBlockedVillaIds(w.s, w.e, poolIds))
       );
       const availableInAny = new Set<string>();
+      const poolById = new Map(flexPool.map((v) => [String(v.id), v]));
       for (const id of poolIds) {
-        if (blockedSets.some((bs) => !bs.has(id))) availableInAny.add(id);
+        const pv = poolById.get(id);
+        /* 🌙 Kaydırılmış pencere hem müsait hem de o pencerenin giriş
+           gününe göre minimum konaklamayı karşılıyor olmalı. */
+        if (
+          blockedSets.some(
+            (bs, i) =>
+              !bs.has(id) &&
+              !(pv && failsMinStay(pv, windows[i].s, windows[i].e))
+          )
+        )
+          availableInAny.add(id);
       }
       flexibleVillas = flexPool
         .filter((v) => availableInAny.has(String(v.id)))

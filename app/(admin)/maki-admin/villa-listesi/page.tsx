@@ -87,8 +87,12 @@ type RawVilla = {
         currency: string | null;
         start_date: string;
         end_date: string;
+        /** Migration 110 — dönem bazlı minimum gece. */
+        minimum_stay_nights?: number | null;
       }[]
     | null;
+  /** Villa genel minimum konaklama. */
+  minimum_stay_nights?: number | null;
   /* 🛡️ İndirimler — `/arama` ile aynı embed; kart + fiyat sıralaması. */
   villa_discounts:
     | {
@@ -250,6 +254,14 @@ export default async function VillaListesiPage() {
       prices,
       discounts: normalizeDiscounts(v.villa_discounts),
       is_active: v.is_active === true,
+      /* 🌙 Minimum konaklama elemesi için (public /arama ile aynı kural). */
+      minStayRanges: rawPrices.map((p) => ({
+        start_date: p?.start_date ?? null,
+        end_date: p?.end_date ?? null,
+        minimum_stay_nights: p?.minimum_stay_nights ?? null,
+      })),
+      villaMinStay:
+        typeof v.minimum_stay_nights === "number" ? v.minimum_stay_nights : null,
     };
   })
     /* 🛡️ KAPSAM — AKTİF veya PASİF + güncel/gelecek fiyatlı (belge no

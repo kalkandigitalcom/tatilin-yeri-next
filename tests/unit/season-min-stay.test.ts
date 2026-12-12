@@ -46,3 +46,29 @@ describe("normalizeMinStayNights", () => {
     expect(normalizeMinStayNights(null)).toBeNull();
   });
 });
+
+import { isBelowMinStay } from "@/lib/season-min-stay.helper";
+
+describe("isBelowMinStay (arama elemesi)", () => {
+  const ranges = [
+    { start_date: "2027-04-01", end_date: "2027-04-30", minimum_stay_nights: 3 },
+    { start_date: "2027-05-01", end_date: "2027-05-31", minimum_stay_nights: 4 },
+  ];
+  it("giriş günü dönemi esas: 30 Nis–3 May (3 gece) → Nisan min 3 → elenmez", () => {
+    expect(isBelowMinStay(3, ranges, "2027-04-30", 5)).toBe(false);
+  });
+  it("1–4 May (3 gece) → Mayıs min 4 → elenir", () => {
+    expect(isBelowMinStay(3, ranges, "2027-05-01", null)).toBe(true);
+  });
+  it("dönem dışı → villa genel değeri", () => {
+    expect(isBelowMinStay(3, ranges, "2027-06-12", 5)).toBe(true);
+    expect(isBelowMinStay(5, ranges, "2027-06-12", 5)).toBe(false);
+  });
+  it("minimum yok/1 → elenmez", () => {
+    expect(isBelowMinStay(1, [], "2027-06-12", null)).toBe(false);
+    expect(isBelowMinStay(1, [], "2027-06-12", 1)).toBe(false);
+  });
+  it("geçersiz gece sayısı → elenmez", () => {
+    expect(isBelowMinStay(0, ranges, "2027-05-01", 4)).toBe(false);
+  });
+});

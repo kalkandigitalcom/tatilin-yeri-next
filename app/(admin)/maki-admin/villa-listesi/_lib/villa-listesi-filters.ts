@@ -1,4 +1,12 @@
-import { calculateGrandTotal, type DiscountRange } from "@/lib/price.engine";
+import {
+  calculateGrandTotal,
+  calculateNights,
+  type DiscountRange,
+} from "@/lib/price.engine";
+import {
+  isBelowMinStay,
+  type SeasonMinStayRange,
+} from "@/lib/season-min-stay.helper";
 import { normalizeSearchText } from "@/lib/search";
 
 /* ===============================================================
@@ -52,6 +60,10 @@ export type AdminFilterableVilla = {
     end_date: string;
   }>;
   discounts?: DiscountRange[];
+  /** 🌙 Dönem bazlı minimum gece aralıkları (migration 110). */
+  minStayRanges?: SeasonMinStayRange[];
+  /** Villa genel minimum konaklama. */
+  villaMinStay?: number | null;
 };
 
 export type AdminVillaFilters = {
@@ -249,12 +261,32 @@ export function hasAdminPriceCoverage(
   }).priceAvailable;
 }
 
-/** Tarihli aramada ana listeye girme şartı: dolu değil + fiyat kapsamı tam. */
+/** 🌙 Aranan gece sayısı, giriş gününe göre geçerli minimum konaklamadan
+ *  kısa mı? Public `/arama` ile AYNI kural (lib/season-min-stay.helper). */
+export function failsAdminMinStay(
+  v: AdminFilterableVilla,
+  start: string,
+  end: string
+): boolean {
+  return isBelowMinStay(
+    calculateNights(start, end),
+    v.minStayRanges ?? [],
+    start,
+    v.villaMinStay ?? null
+  );
+}
+
+/** Tarihli aramada ana listeye girme şartı: dolu değil + minimum
+ *  konaklamayı karşılıyor + fiyat kapsamı tam. */
 export function isVisibleForDateRange(
   v: AdminFilterableVilla,
   start: string,
   end: string,
   blocked: Set<string>
 ): boolean {
-  return !blocked.has(v.id) && hasAdminPriceCoverage(v, start, end);
+  return (
+    !blocked.has(v.id) &&
+    !failsAdminMinStay(v, start, end) &&
+    hasAdminPriceCoverage(v, start, end)
+  );
 }

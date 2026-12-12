@@ -599,7 +599,8 @@ export const villaAdminRepository = {
           price,
           currency,
           start_date,
-          end_date
+          end_date,
+          minimum_stay_nights
         ),
         villa_discounts (
           start_date,
@@ -841,10 +842,10 @@ export const villaAdminRepository = {
         `
         id, slug, title, location_id, badge, is_active,
         guests, bedrooms, bathrooms,
-        cleaning_fee, cleaning_currency, cleaning_limit,
+        cleaning_fee, cleaning_currency, cleaning_limit, minimum_stay_nights,
         location:villa_locations(name),
         villa_images (image_url, is_cover, sort_order),
-        villa_prices (price, currency, start_date, end_date),
+        villa_prices (price, currency, start_date, end_date, minimum_stay_nights),
         villa_discounts (start_date, end_date, discount_type, discount_value, currency)
       `
       )
