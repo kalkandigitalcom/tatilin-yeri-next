@@ -12,14 +12,15 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { ArrowRight, RotateCcw, SendHorizontal, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowRight, History, RotateCcw, SendHorizontal, Trash2, Volume2, VolumeX, X } from "lucide-react";
 
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { todayIstanbulYmd } from "@/lib/date-format";
 import { parseNaturalQuery } from "@/lib/ai-search/parse";
 import { autoResolve } from "@/lib/ai-search/auto-resolve";
-import { ParseResultSchema } from "@/lib/ai-search/schema";
+import { ParseResultSchema, type ConfirmedCriteria } from "@/lib/ai-search/schema";
+import type { Vocabulary } from "@/lib/ai-search/vocabulary";
 
 import { loadAiVocabulary } from "@/app/components/ui/hero/_components/HeroAiSearch";
 import HeroVoiceButton from "@/app/components/ui/hero/_components/HeroVoiceButton";
@@ -28,7 +29,24 @@ import { speechLangFor, type VoiceErrorKind } from "@/app/components/ui/hero/_he
 import { useSpeechRecognition } from "@/app/components/ui/hero/_hooks/useSpeechRecognition";
 
 import KalkoMascot, { type KalkoMood } from "./KalkoMascot";
-import { buildKalkoReply } from "./kalko-reply";
+import { buildKalkoReply, formatRange } from "./kalko-reply";
+import {
+  criteriaChips,
+  hasAnyCriteria,
+  mergeCriteria,
+  nextQuestion,
+  removeCriterion,
+  type CriterionKey,
+  type FollowUp,
+} from "./kalko-conversation";
+import {
+  clearHistory,
+  loadHistory,
+  newConversationId,
+  touch,
+  upsertConversation,
+  type KalkoConversation,
+} from "./kalko-history";
 import { speak } from "./kalko-voice";
 
 /* ===============================================================
@@ -37,12 +55,15 @@ import { speak } from "./kalko-voice";
    Hiçbir ücretli servis yoktur:
      • Anlama: mevcut kural tabanlı ayrıştırıcı (`parseNaturalQuery` +
        `autoResolve`), TARAYICIDA çalışır; metin sunucuya gönderilmez.
-     • Dinleme: mevcut `useSpeechRecognition` (Web Speech API). Metin
-       yalnız kutuya yazılır; arama kullanıcı gönderince başlar.
+     • Hafıza: her mesaj önceki kriterlerin üstüne işlenir
+       (`mergeCriteria`); eksik bölge / kişi / tarih sorulur.
+     • Geçmiş: sohbetler YALNIZ ziyaretçinin tarayıcısında saklanır
+       (`kalko-history`), istenince silinir.
+     • Dinleme: mevcut `useSpeechRecognition`. Metin yalnız kutuya
+       yazılır; arama kullanıcı gönderince başlar.
      • Konuşma: tarayıcının kendi sesi (`speechSynthesis`), kapatılabilir.
    Sonuç: mevcut `/arama` adresi (`buildAiSearchHref`) — arama, fiyat ve
-   rezervasyon akışına dokunulmaz. Kalko yalnız anlaşılanı söyler ve
-   "Villaları göster" bağlantısını sunar.
+   rezervasyon mantığına dokunulmaz.
    =============================================================== */
 
 export type KalkoOverlayProps = {
@@ -57,6 +78,7 @@ type Phase = "ready" | "thinking" | "talking" | "found" | "nothing" | "error";
 const MAX_QUERY = 300;
 const THINK_MS = 900;
 const SOUND_KEY = "kalko-ses";
+const GUEST_QUICK = [2, 4, 6, 8];
 
 function readSoundPref(): boolean {
   if (typeof window === "undefined") return true;
@@ -69,32 +91,58 @@ function readSoundPref(): boolean {
 
 const pick = <T,>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
 
+function freshConversation(): KalkoConversation {
+  return { id: newConversationId(), at: Date.now(), title: "", turns: [], criteria: null, href: null };
+}
+
 export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent = "#02aae5" }: KalkoOverlayProps) {
   const dict = getDictionary(locale).home;
   const t = dict.kalko;
   const ai = dict.aiSearch;
   const titleId = useId();
-  const statusId = useId();
+  const historyTitleId = useId();
   const voiceStatusId = useId();
 
   const [query, setQuery] = useState("");
   const [phase, setPhase] = useState<Phase>("ready");
   const [mood, setMood] = useState<KalkoMood>("idle");
   const [bubble, setBubble] = useState(t.greeting);
-  const [parts, setParts] = useState<string[]>([]);
-  const [href, setHref] = useState<string | null>(null);
   const [mouth, setMouth] = useState(0);
   const [look, setLook] = useState({ x: 0, y: 0 });
   const [sound, setSound] = useState(readSoundPref);
   const [typing, setTyping] = useState(false);
+  const [conv, setConv] = useState<KalkoConversation>(freshConversation);
+  const [history, setHistory] = useState<KalkoConversation[]>(() => loadHistory());
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [followUp, setFollowUp] = useState<FollowUp>(null);
+  const [vocab, setVocab] = useState<Vocabulary | null>(null);
 
   const stopSpeechRef = useRef<() => void>(() => {});
   const moodTimerRef = useRef(0);
   const mascotRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const historyButtonRef = useRef<HTMLButtonElement>(null);
   const runSeqRef = useRef(0);
   const today = useMemo(() => todayIstanbulYmd(), []);
   const lang = speechLangFor(locale);
+
+  /* Sözlük etiketler için bir kez yüklenir (aynı istek önbellekten gelir). */
+  useEffect(() => {
+    let alive = true;
+    loadAiVocabulary()
+      .then((v) => alive && setVocab(v))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  /** Sohbeti günceller ve geçmişe yazar (yalnız bu tarayıcı). */
+  const saveConv = useCallback((next: KalkoConversation) => {
+    setConv(next);
+    setHistory(upsertConversation(next));
+  }, []);
 
   /* 🔊 Konuşma: bitince `after` hâline geçer. */
   const say = useCallback(
@@ -144,7 +192,7 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
             ? voiceErrorText[voice.error]
             : null;
 
-  /* İlk açılış: odak + kaydırma kilidi; kapanışta konuşma susar. */
+  /* Açılış: odak + kaydırma kilidi; kapanışta konuşma susar. */
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -169,11 +217,16 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
         voice.cancel();
         return;
       }
+      if (historyOpen) {
+        setHistoryOpen(false);
+        historyButtonRef.current?.focus();
+        return;
+      }
       close();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [close, voice]);
+  }, [close, voice, historyOpen]);
 
   const run = async (text: string) => {
     voice.detach();
@@ -184,24 +237,42 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
     }
     const seq = ++runSeqRef.current;
     stopSpeechRef.current();
-    setHref(null);
-    setParts([]);
+    setQuery("");
+    setFollowUp(null);
+    const base: KalkoConversation = touch({
+      ...conv,
+      title: conv.title || q,
+      turns: [...conv.turns, { role: "user", text: q }],
+    });
+    setConv(base);
     setPhase("thinking");
     setMood("think");
     setBubble(t.statusThinking);
     try {
-      const [vocab] = await Promise.all([loadAiVocabulary(), new Promise((r) => window.setTimeout(r, THINK_MS))]);
+      const [vocabulary] = await Promise.all([loadAiVocabulary(), new Promise((r) => window.setTimeout(r, THINK_MS))]);
       if (seq !== runSeqRef.current) return;
-      const parsed = ParseResultSchema.parse(parseNaturalQuery(q, vocab, { today, locale }));
-      const { criteria, hasCriteria } = autoResolve(parsed, vocab);
-      if (!hasCriteria) {
-        say(pick([t.nothing1, t.nothing2]), "sad");
+      const parsed = ParseResultSchema.parse(parseNaturalQuery(q, vocabulary, { today, locale }));
+      const { criteria: next, hasCriteria } = autoResolve(parsed, vocabulary);
+      const prev = base.criteria;
+      const usable = hasCriteria || (prev !== null && parsed.negated.length > 0);
+      const merged = usable ? mergeCriteria(prev, next, parsed, vocabulary) : null;
+
+      if (!merged || !hasAnyCriteria(merged)) {
+        const msg = prev ? t.nothingKeep : pick([t.nothing1, t.nothing2]);
+        saveConv({ ...base, turns: [...base.turns, { role: "kalko", text: msg }] });
+        if (prev) setFollowUp(nextQuestion(prev));
+        say(msg, "sad");
         return;
       }
-      const reply = buildKalkoReply(parsed, criteria, vocab, locale, t);
-      setParts(reply.parts);
-      setHref(buildAiSearchHref(criteria, vocab, locale));
-      say(reply.text, "found");
+
+      const href = buildAiSearchHref(merged, vocabulary, locale);
+      const reply = buildKalkoReply(parsed, merged, vocabulary, locale, { ...t, found: prev ? t.updated : t.found });
+      const fq = nextQuestion(merged);
+      const question = fq === "region" ? t.askRegion : fq === "guests" ? t.askGuests : fq === "dates" ? t.askDates : t.allSet;
+      const full = `${reply.text} ${question}`;
+      saveConv({ ...base, criteria: merged, href, turns: [...base.turns, { role: "kalko", text: full }] });
+      setFollowUp(fq);
+      say(full, "found");
     } catch {
       if (seq !== runSeqRef.current) return;
       setPhase("error");
@@ -215,17 +286,53 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
     void run(query);
   };
 
-  const reset = () => {
+  const startNew = () => {
     runSeqRef.current++;
     stopSpeechRef.current();
     voice.cancel();
     setQuery("");
-    setHref(null);
-    setParts([]);
+    setConv(freshConversation());
+    setFollowUp(null);
     setPhase("ready");
     setMood("idle");
     setBubble(t.greeting);
+    setHistoryOpen(false);
     inputRef.current?.focus();
+  };
+
+  const resume = (c: KalkoConversation) => {
+    runSeqRef.current++;
+    stopSpeechRef.current();
+    setConv(c);
+    const lastKalko = [...c.turns].reverse().find((x) => x.role === "kalko");
+    setBubble(lastKalko?.text ?? t.greeting);
+    setFollowUp(c.criteria ? nextQuestion(c.criteria) : null);
+    setPhase(c.href ? "found" : "ready");
+    setMood(c.href ? "found" : "idle");
+    setHistoryOpen(false);
+    inputRef.current?.focus();
+  };
+
+  /* ✖ Etiketten tek kriter kaldırma (konuşmadan, anında). */
+  const dropCriterion = (key: CriterionKey, label: string) => {
+    if (!conv.criteria || !vocab) return;
+    const c: ConfirmedCriteria = removeCriterion(conv.criteria, key);
+    const any = hasAnyCriteria(c);
+    const msg = t.removed.replace("{label}", label);
+    saveConv(
+      touch({
+        ...conv,
+        criteria: any ? c : null,
+        href: any ? buildAiSearchHref(c, vocab, locale) : null,
+        turns: [...conv.turns, { role: "kalko", text: msg }],
+      })
+    );
+    setFollowUp(any ? nextQuestion(c) : null);
+    setBubble(msg);
+    if (!any) {
+      setPhase("ready");
+      setMood("idle");
+    }
   };
 
   const toggleSound = () => {
@@ -265,12 +372,32 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
   const statusText =
     phase === "thinking" ? t.statusThinking : mood === "talk" ? t.statusTalking : listening ? t.statusListening : t.statusReady;
   const busy = phase === "thinking";
-  const chips = [
+  const started = conv.turns.length > 0;
+  const lastUser = [...conv.turns].reverse().find((x) => x.role === "user");
+  const chips =
+    conv.criteria && vocab
+      ? criteriaChips(conv.criteria, vocab, locale, t, (s, e) => formatRange(s, e, locale))
+      : [];
+  const examples = [
     { label: t.chip1Label, query: t.chip1Query },
     { label: t.chip2Label, query: t.chip2Query },
     { label: t.chip3Label, query: t.chip3Query },
     { label: t.chip4Label, query: t.chip4Query },
   ];
+  const quickReplies =
+    followUp === "region"
+      ? t.quickRegions.split("|").map((r) => ({ label: r, query: r }))
+      : followUp === "guests"
+        ? GUEST_QUICK.map((n) => ({ label: t.guests.replace("{n}", String(n)), query: t.guests.replace("{n}", String(n)) }))
+        : [];
+  const dateFmt = useMemo(
+    () => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
+    [locale]
+  );
+  const pastConversations = history.filter((c) => c.id !== conv.id);
+
+  const pill =
+    "inline-flex min-h-11 items-center gap-2 rounded-full border border-white/35 bg-white/10 px-4 text-[13.5px] font-medium backdrop-blur-md hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white";
 
   return createPortal(
     <div
@@ -283,32 +410,37 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-[radial-gradient(80%_100%_at_50%_100%,rgba(255,255,255,0.18),transparent)]" />
 
       <header className="relative flex flex-wrap items-center justify-between gap-3 px-4 py-4 md:px-8">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            ref={historyButtonRef}
+            type="button"
+            onClick={() => {
+              setConfirmClear(false);
+              setHistoryOpen((o) => !o);
+            }}
+            aria-expanded={historyOpen}
+            className={pill}
+          >
+            <History size={16} aria-hidden />
+            {t.historyButton}
+            {history.length > 0 && (
+              <span className="rounded-full bg-[#ffd23f] px-1.5 text-[11px] font-bold text-[#1d1b33]">{history.length}</span>
+            )}
+          </button>
           <h2 id={titleId} className="text-[20px] font-bold tracking-tight">
             {t.name}
           </h2>
           <span className="inline-flex items-center gap-1.5 text-[13px] text-white/85">
             <span aria-hidden className={`h-2 w-2 rounded-full ${busy ? "bg-[#ffd23f]" : "bg-[#5ef2a0]"}`} />
-            <span id={statusId} role="status">
-              {statusText}
-            </span>
+            <span role="status">{statusText}</span>
           </span>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleSound}
-            aria-pressed={sound}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/35 bg-white/10 px-4 text-[13.5px] font-medium backdrop-blur-md hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-          >
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={toggleSound} aria-pressed={sound} className={pill}>
             {sound ? <Volume2 size={16} aria-hidden /> : <VolumeX size={16} aria-hidden />}
             {sound ? t.soundOn : t.soundOff}
           </button>
-          <button
-            type="button"
-            onClick={reset}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/35 bg-white/10 px-4 text-[13.5px] font-medium backdrop-blur-md hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-          >
+          <button type="button" onClick={startNew} className={pill}>
             <RotateCcw size={16} aria-hidden />
             {t.newSearch}
           </button>
@@ -323,24 +455,133 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
         </div>
       </header>
 
+      {historyOpen && (
+        <aside
+          aria-labelledby={historyTitleId}
+          className="absolute inset-y-0 left-0 z-10 flex w-full max-w-sm flex-col gap-4 overflow-y-auto bg-[#062f4d]/95 p-5 shadow-[20px_0_60px_-20px_rgba(0,0,0,0.6)] backdrop-blur-xl"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h3 id={historyTitleId} className="text-[18px] font-bold">
+              {t.historyTitle}
+            </h3>
+            <button
+              type="button"
+              onClick={() => {
+                setHistoryOpen(false);
+                historyButtonRef.current?.focus();
+              }}
+              aria-label={t.historyClose}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <X size={18} aria-hidden />
+            </button>
+          </div>
+          <p className="text-[12.5px] leading-snug text-white/75">{t.historyPrivacy}</p>
+
+          {started && (
+            <section aria-label={t.historyCurrent} className="rounded-2xl bg-white/10 p-3">
+              <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-white/70">{t.historyCurrent}</p>
+              <ol className="flex flex-col gap-1.5 text-[13.5px] leading-snug">
+                {conv.turns.map((turn, i) => (
+                  <li key={i} className={turn.role === "user" ? "text-[#ffd23f]" : "text-white"}>
+                    <span className="font-semibold">{turn.role === "user" ? t.you : t.name}:</span> {turn.text}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          {pastConversations.length === 0 ? (
+            <p className="text-[14px] text-white/80">{t.historyEmpty}</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {pastConversations.map((c) => (
+                <li key={c.id} className="rounded-2xl border border-white/15 p-3">
+                  <p className="text-[14px] font-semibold leading-snug">{c.title}</p>
+                  <p className="mt-0.5 text-[12px] text-white/70">{dateFmt.format(new Date(c.at))}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => resume(c)}
+                      className="min-h-10 rounded-full bg-white px-3.5 text-[13px] font-semibold text-[#062f4d] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd23f]"
+                    >
+                      {t.historyResume}
+                    </button>
+                    {c.href && (
+                      <Link
+                        href={c.href}
+                        onClick={() => stopSpeechRef.current()}
+                        className="inline-flex min-h-10 items-center rounded-full border border-white/40 px-3.5 text-[13px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                      >
+                        {t.showResults}
+                      </Link>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {history.length > 0 &&
+            (confirmClear ? (
+              <div className="flex flex-wrap items-center gap-2 text-[13px]">
+                <span>{t.historyClearConfirm}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearHistory();
+                    setHistory([]);
+                    setConfirmClear(false);
+                  }}
+                  className="min-h-10 rounded-full bg-[#ff4f6d] px-3.5 font-semibold text-[#1d1b33] focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  {t.historyClearYes}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmClear(false)}
+                  className="min-h-10 rounded-full border border-white/40 px-3.5 font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  {t.historyClearNo}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmClear(true)}
+                className="inline-flex min-h-10 items-center gap-2 self-start rounded-full px-2 text-[13px] text-white/85 underline underline-offset-2 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <Trash2 size={14} aria-hidden />
+                {t.historyClear}
+              </button>
+            ))}
+        </aside>
+      )}
+
       <main className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col items-center px-4 pb-10">
         <button
           ref={mascotRef}
           type="button"
           onClick={poke}
           aria-label={t.poke}
-          className="mt-2 rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.32),rgba(255,255,255,0.08)_70%,transparent)] p-4 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/70"
+          className="mt-1 rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.32),rgba(255,255,255,0.08)_70%,transparent)] p-4 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/70"
         >
           <KalkoMascot
             mood={shownMood}
             accent={accent}
-            size={300}
+            size={280}
             lookX={typing ? typingLook.x : look.x}
             lookY={typing ? typingLook.y : look.y}
             mouth={mouth}
-            className="h-auto w-[min(62vw,300px)]"
+            className="h-auto w-[min(56vw,280px)]"
           />
         </button>
+
+        {lastUser && (
+          <p className="mt-2 max-w-full truncate rounded-full bg-white/12 px-4 py-1.5 text-[13.5px] text-white/90">
+            <span className="font-semibold text-[#ffd23f]">{t.you}:</span> {lastUser.text}
+          </p>
+        )}
 
         <div
           aria-live="polite"
@@ -350,26 +591,33 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
           {bubble}
         </div>
 
-        {href && phase !== "thinking" && (
-          <div className="mt-4 flex w-full flex-col items-center gap-3">
-            {parts.length > 0 && (
-              <ul className="flex flex-wrap justify-center gap-2" aria-label={t.criteriaLabel}>
-                {parts.map((p) => (
-                  <li key={p} className="rounded-full bg-white/15 px-3 py-1 text-[13.5px] font-medium">
-                    {p}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <Link
-              href={href}
-              onClick={() => stopSpeechRef.current()}
-              className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#ffd23f] px-7 text-[15px] font-bold text-[#1d1b33] shadow-[0_14px_30px_-12px_rgba(0,0,0,0.5)] transition-transform hover:-translate-y-[1px] focus:outline-none focus-visible:ring-4 focus-visible:ring-white motion-reduce:transition-none"
-            >
-              {t.showResults}
-              <ArrowRight size={18} aria-hidden />
-            </Link>
-          </div>
+        {chips.length > 0 && !busy && (
+          <ul className="mt-4 flex flex-wrap justify-center gap-2" aria-label={t.criteriaLabel}>
+            {chips.map((c) => (
+              <li key={c.label}>
+                <button
+                  type="button"
+                  onClick={() => dropCriterion(c.key, c.label)}
+                  aria-label={t.removeCriterion.replace("{label}", c.label)}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white/15 pl-3.5 pr-2.5 text-[13.5px] font-medium hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  {c.label}
+                  <X size={14} aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {conv.href && !busy && (
+          <Link
+            href={conv.href}
+            onClick={() => stopSpeechRef.current()}
+            className="mt-4 inline-flex min-h-12 items-center gap-2 rounded-full bg-[#ffd23f] px-7 text-[15px] font-bold text-[#1d1b33] shadow-[0_14px_30px_-12px_rgba(0,0,0,0.5)] transition-transform hover:-translate-y-[1px] focus:outline-none focus-visible:ring-4 focus-visible:ring-white motion-reduce:transition-none"
+          >
+            {t.showResults}
+            <ArrowRight size={18} aria-hidden />
+          </Link>
         )}
 
         <form onSubmit={onSubmit} aria-busy={busy} className="mt-6 w-full">
@@ -386,7 +634,7 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
               }}
               onFocus={() => setTyping(true)}
               onBlur={() => setTyping(false)}
-              placeholder={t.placeholder}
+              placeholder={started ? t.placeholderMore : t.placeholder}
               aria-describedby={voiceStatusId}
               className="min-w-0 flex-1 !border-0 !bg-transparent py-2 text-[16px] !text-[#0b1f3a] placeholder:!text-[#64748b] focus:outline-none focus:!shadow-none"
             />
@@ -421,23 +669,38 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
           )}
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-          <span className="text-[13px] font-medium text-white/85">{t.chipsLabel}</span>
-          {chips.map((c) => (
-            <button
-              key={c.label}
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setQuery(c.query);
-                void run(c.query);
-              }}
-              className="min-h-10 rounded-full border border-white/40 bg-white/12 px-4 text-[13.5px] font-medium backdrop-blur-md hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-60"
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
+        {!busy && (quickReplies.length > 0 || followUp === "dates") && (
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            {quickReplies.map((c) => (
+              <button
+                key={c.label}
+                type="button"
+                onClick={() => void run(c.query)}
+                className="min-h-10 rounded-full border border-white/50 bg-white px-4 text-[13.5px] font-semibold text-[#062f4d] hover:bg-[#ffd23f] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd23f]"
+              >
+                {c.label}
+              </button>
+            ))}
+            {followUp === "dates" && <span className="text-[13.5px] text-white/85">{t.datesHint}</span>}
+          </div>
+        )}
+
+        {!started && (
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            <span className="text-[13px] font-medium text-white/85">{t.chipsLabel}</span>
+            {examples.map((c) => (
+              <button
+                key={c.label}
+                type="button"
+                disabled={busy}
+                onClick={() => void run(c.query)}
+                className="min-h-10 rounded-full border border-white/40 bg-white/12 px-4 text-[13.5px] font-medium backdrop-blur-md hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-60"
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         <p className="mt-auto pt-10 text-[12px] text-white/70">{t.poweredBy}</p>
       </main>

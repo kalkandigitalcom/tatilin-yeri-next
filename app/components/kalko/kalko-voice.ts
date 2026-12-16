@@ -2,9 +2,10 @@
    🔊 KALKO SES — TARAYICININ KENDİ SESİ (ÜCRETSİZ, SERVİS YOK)
    ===============================================================
    `speechSynthesis` (Web Speech API) ile konuşur; ücretli servis,
-   API anahtarı veya sunucu çağrısı YOKTUR.
-   • Cihazdaki dil sesi seçilir; varsa cihazda çalışan (localService)
-     ses tercih edilir.
+   API anahtarı veya bizim sunucumuza çağrı YOKTUR.
+   • Cihazdaki dil sesleri arasından en doğal olanı seçilir (Edge'in
+     ücretsiz "Natural" sesleri, Apple "Premium/Enhanced", Google).
+     Bu seslerin bir kısmını tarayıcı kendi hizmetiyle üretir.
    • Ağız senkronu: harf başına ~68 ms'lik bir okuma imleci ilerler,
      tarayıcı kelime sınırı (onboundary) bildirdikçe imleç oraya
      eşitlenir. Sesli harfte ağız açılır, ünsüzde yarı, boşlukta kapanır.
@@ -44,7 +45,19 @@ export async function pickVoice(lang: string): Promise<SpeechSynthesisVoice | nu
   if (!same.length) return null;
   const exact = same.filter((v) => v.lang.toLowerCase().replace("_", "-") === lang.toLowerCase());
   const pool = exact.length ? exact : same;
-  return pool.find((v) => v.localService) ?? pool[0];
+  return [...pool].sort((a, b) => voiceScore(b) - voiceScore(a))[0];
+}
+
+/** Ücretsiz sesler arasında en doğal olanı öne alır:
+ *  "Natural/Neural" (Edge) > "Premium/Enhanced" (Apple) > Google > cihaz sesi. */
+export function voiceScore(v: Pick<SpeechSynthesisVoice, "name" | "localService">): number {
+  const n = v.name.toLowerCase();
+  let s = 0;
+  if (/natural|neural/.test(n)) s += 40;
+  if (/premium|enhanced|siri/.test(n)) s += 30;
+  if (/google/.test(n)) s += 20;
+  if (v.localService) s += 5;
+  return s;
 }
 
 /** Bir harfin ağız açıklığı (0..1). */
