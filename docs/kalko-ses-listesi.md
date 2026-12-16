@@ -20,7 +20,7 @@ Toplam **57 dosya** (19 cümle × 3 dil).
 
 | # | Dosya adı | Metin |
 |---|---|---|
-| 1 | `greeting.mp3` | Merhaba, ben Kalko! Nasıl bir tatil hayal ediyorsun? Anlat, villanı birlikte bulalım. |
+| 1 | `greeting.mp3` | Selam, ben Kalko! Minik bir villayım ama bütün villaları tanırım. Nereye, kaç kişi, ne zaman? |
 | 2 | `thinking.mp3` | Hımm, bir bakayım… |
 | 3 | `found.mp3` | Tamamdır! Villaları hazırladım. |
 | 4 | `updated.mp3` | Güncelledim! |
@@ -44,7 +44,7 @@ Toplam **57 dosya** (19 cümle × 3 dil).
 
 | # | Dosya adı | Metin |
 |---|---|---|
-| 1 | `greeting.mp3` | Hi, I'm Kalko! What kind of holiday are you dreaming of? Tell me and we'll find your villa together. |
+| 1 | `greeting.mp3` | Hi, I'm Kalko! I'm a tiny villa, but I know every villa around. Where to, how many of you, and when? |
 | 2 | `thinking.mp3` | Hmm, let me have a look… |
 | 3 | `found.mp3` | Got it! I've prepared the villas. |
 | 4 | `updated.mp3` | Updated! |
@@ -68,7 +68,7 @@ Toplam **57 dosya** (19 cümle × 3 dil).
 
 | # | Dosya adı | Metin |
 |---|---|---|
-| 1 | `greeting.mp3` | Hallo, ich bin Kalko! Von welchem Urlaub träumst du? Erzähl es mir, wir finden deine Villa zusammen. |
+| 1 | `greeting.mp3` | Hallo, ich bin Kalko! Ich bin eine kleine Villa, aber ich kenne alle Villen. Wohin, wie viele Personen und wann? |
 | 2 | `thinking.mp3` | Hmm, mal schauen… |
 | 3 | `found.mp3` | Alles klar! Ich habe die Villen vorbereitet. |
 | 4 | `updated.mp3` | Aktualisiert! |

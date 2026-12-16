@@ -13,6 +13,8 @@ import CookieConsent from "@/app/components/layout/CookieConsent";
    `settings.maintenance_message` canonical kalır. */
 import MaintenanceScreen from "@/app/components/layout/MaintenanceScreen";
 import FloatingSocial from "@/app/components/layout/FloatingSocial";
+/* 🏠 Kalko — sitede yol arkadaşı (ADDITIVE, client island). */
+import KalkoCompanion from "@/app/components/kalko/KalkoCompanion";
 import BottomNav from "@/app/components/layout/BottomNav";
 import { getCachedSettings } from "@/lib/cache.helpers";
 import { resolvePublicHome } from "@/lib/i18n/public-home";
@@ -126,6 +128,12 @@ export default async function PublicLayout({
          üstte kalır; Hero/Header/SearchPanel dokunulmadan additive
          entegrasyon. Bakım modunda render edilmez (early-return). */}
       <FloatingSocial />
+
+      {/* 🏠 Kalko — sol alt köşede mini maskot; her sayfadan "Kalko ile
+         Villa Bul" sohbetini açar, favori / rezervasyon onayına tepki
+         verir. WhatsApp'a devretme için mevcut `whatsappHref` kullanılır
+         (yeni ayar yok). Bakım modunda render edilmez (early-return). */}
+      <KalkoCompanion whatsappHref={whatsappHref} />
 
       {/* 📱 Mobil Bottom Navigation — yalnız <md; villa detayında (kendi
          MobileBookingCta'sı var) otomatik gizlenir. Desktop'ta render

@@ -12,7 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { ArrowRight, History, RotateCcw, SendHorizontal, Trash2, Volume2, VolumeX, X } from "lucide-react";
+import { History, KeyRound, MessageCircle, RotateCcw, SendHorizontal, Trash2, Volume2, VolumeX, X } from "lucide-react";
 
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
@@ -29,6 +29,8 @@ import { speechLangFor, type VoiceErrorKind } from "@/app/components/ui/hero/_he
 import { useSpeechRecognition } from "@/app/components/ui/hero/_hooks/useSpeechRecognition";
 
 import KalkoMascot, { type KalkoMood } from "./KalkoMascot";
+import KalkoScene from "./KalkoScene";
+import { SCENES, currentPhase, whatsappWithText } from "./kalko-scene";
 import { buildKalkoReply, formatRange } from "./kalko-reply";
 import {
   criteriaChips,
@@ -74,6 +76,8 @@ export type KalkoOverlayProps = {
   onClose: () => void;
   /** Acentanın marka rengi (çatı, panjur, kapı). */
   accent?: string;
+  /** Acentanın WhatsApp bağlantısı (ayarlar); varsa "WhatsApp'tan devam et". */
+  whatsappHref?: string | null;
 };
 
 type Phase = "ready" | "thinking" | "talking" | "found" | "nothing" | "error";
@@ -98,7 +102,12 @@ function freshConversation(): KalkoConversation {
   return { id: newConversationId(), at: Date.now(), title: "", turns: [], criteria: null, href: null };
 }
 
-export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent = "#02aae5" }: KalkoOverlayProps) {
+export default function KalkoOverlay({
+  locale = DEFAULT_LOCALE,
+  onClose,
+  accent = "#02aae5",
+  whatsappHref = null,
+}: KalkoOverlayProps) {
   const dict = getDictionary(locale).home;
   const t = dict.kalko;
   const ai = dict.aiSearch;
@@ -122,6 +131,9 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
   const [confirmClear, setConfirmClear] = useState(false);
   const [followUp, setFollowUp] = useState<FollowUp>(null);
   const [vocab, setVocab] = useState<Vocabulary | null>(null);
+  /* 🌅 Sahne ziyaretçinin saatine göre (sabah / öğlen / akşamüstü / gece). */
+  const [phaseOfDay] = useState(() => currentPhase());
+  const scene = SCENES[phaseOfDay];
 
   const stopSpeechRef = useRef<() => void>(() => {});
   const moodTimerRef = useRef(0);
@@ -429,6 +441,25 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
     conv.criteria && vocab
       ? criteriaChips(conv.criteria, vocab, locale, t, (s, e) => formatRange(s, e, locale))
       : [];
+  /* 🧱 Çatı: anlatıldıkça kiremit sıraları yerine oturur (alttan üste). */
+  const c0 = conv.criteria;
+  const roofTiles = [
+    Boolean(c0 && c0.regionIds.length > 0),
+    Boolean(c0 && c0.guests),
+    Boolean(c0 && c0.start && c0.end),
+    Boolean(c0 && ((c0.typeIds && c0.typeIds.length > 0) || c0.typeId || c0.featureIds.length > 0)),
+  ] as const;
+  const roofCount = roofTiles.filter(Boolean).length;
+  /* 💬 WhatsApp'a devretme: anlaşılanlar + arama bağlantısı hazır mesajda. */
+  const waHref =
+    whatsappHref && conv.href && chips.length > 0
+      ? whatsappWithText(
+          whatsappHref,
+          t.whatsappMessage
+            .replace("{parts}", chips.map((c) => c.label).join(", "))
+            .replace("{url}", `${window.location.origin}${conv.href}`)
+        )
+      : null;
   const examples = [
     { label: t.chip1Label, query: t.chip1Query },
     { label: t.chip2Label, query: t.chip2Query },
@@ -448,7 +479,7 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
   const pastConversations = history.filter((c) => c.id !== conv.id);
 
   const pill =
-    "inline-flex min-h-11 items-center gap-2 rounded-full border border-white/35 bg-white/10 px-4 text-[13.5px] font-medium backdrop-blur-md hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white";
+    "inline-flex min-h-11 items-center gap-2 rounded-full border border-white/30 bg-[#062f4d]/55 px-4 text-[13.5px] font-medium backdrop-blur-md hover:bg-[#062f4d]/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-white";
 
   return createPortal(
     <div
@@ -456,9 +487,10 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
       aria-modal="true"
       aria-labelledby={titleId}
       onPointerMove={onPointerMove}
-      className="fixed inset-0 z-[200] flex flex-col overflow-y-auto bg-[radial-gradient(120%_90%_at_50%_10%,#1fb8ef_0%,#0a86c4_45%,#07507e_100%)] text-white"
+      className="fixed inset-0 z-[200] flex flex-col overflow-y-auto bg-[#0b1f3a] text-white"
     >
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-[radial-gradient(80%_100%_at_50%_100%,rgba(255,255,255,0.18),transparent)]" />
+      <KalkoScene phase={phaseOfDay} />
+      <style>{`.kalko-key{animation:kalkoKey .6s cubic-bezier(.3,1.5,.5,1) both}@keyframes kalkoKey{from{opacity:0;transform:translateY(-18px) scale(.8)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.kalko-key{animation:none}}`}</style>
 
       <header className="relative flex flex-wrap items-center justify-between gap-3 px-4 py-4 md:px-8">
         <div className="flex flex-wrap items-center gap-3">
@@ -478,10 +510,10 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
               <span className="rounded-full bg-[#ffd23f] px-1.5 text-[11px] font-bold text-[#1d1b33]">{history.length}</span>
             )}
           </button>
-          <h2 id={titleId} className="text-[20px] font-bold tracking-tight">
+          <h2 id={titleId} className="rounded-full bg-[#062f4d]/55 px-3 py-1 text-[20px] font-bold tracking-tight backdrop-blur-md">
             {t.name}
           </h2>
-          <span className="inline-flex items-center gap-1.5 text-[13px] text-white/85">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#062f4d]/55 px-3 py-1.5 text-[13px] text-white/90 backdrop-blur-md">
             <span aria-hidden className={`h-2 w-2 rounded-full ${busy ? "bg-[#ffd23f]" : "bg-[#5ef2a0]"}`} />
             <span role="status">{statusText}</span>
           </span>
@@ -621,12 +653,23 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
             mood={shownMood}
             accent={accent}
             size={440}
+            night={scene.night}
+            roofTiles={roofTiles}
+            doorOpen={Boolean(conv.href) && !busy}
+            running={busy}
             lookX={typing ? typingLook.x : look.x}
             lookY={typing ? typingLook.y : look.y}
             mouth={mouth}
             className="h-auto w-[min(78vw,50vh,440px)]"
           />
         </button>
+
+        <p className="sr-only" aria-live="polite">
+          {t.roofProgress.replace("{n}", String(roofCount))}
+        </p>
+        {!started && (
+          <p className="mt-1 rounded-full bg-[#062f4d]/55 px-4 py-1.5 text-[13px] text-white/90 backdrop-blur-md">{t.roofHint}</p>
+        )}
 
         {lastUser && (
           <p className="mt-2 max-w-full truncate rounded-full bg-white/12 px-4 py-1.5 text-[13.5px] text-white/90">
@@ -661,14 +704,28 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
         )}
 
         {conv.href && !busy && (
-          <Link
-            href={conv.href}
-            onClick={() => stopSpeechRef.current()}
-            className="mt-4 inline-flex min-h-12 items-center gap-2 rounded-full bg-[#ffd23f] px-7 text-[15px] font-bold text-[#1d1b33] shadow-[0_14px_30px_-12px_rgba(0,0,0,0.5)] transition-transform hover:-translate-y-[1px] focus:outline-none focus-visible:ring-4 focus-visible:ring-white motion-reduce:transition-none"
-          >
-            {t.showResults}
-            <ArrowRight size={18} aria-hidden />
-          </Link>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href={conv.href}
+              onClick={() => stopSpeechRef.current()}
+              className="kalko-key inline-flex min-h-12 items-center gap-2 rounded-full bg-[#ffd23f] px-7 text-[15px] font-bold text-[#1d1b33] shadow-[0_14px_30px_-12px_rgba(0,0,0,0.5)] transition-transform hover:-translate-y-[1px] focus:outline-none focus-visible:ring-4 focus-visible:ring-white motion-reduce:transition-none"
+            >
+              <KeyRound size={18} aria-hidden />
+              {t.showResults}
+            </Link>
+            {waHref && (
+              <a
+                href={waHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => stopSpeechRef.current()}
+                className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#0f7a36] px-6 text-[15px] font-bold text-white shadow-[0_14px_30px_-12px_rgba(0,0,0,0.5)] focus:outline-none focus-visible:ring-4 focus-visible:ring-white"
+              >
+                <MessageCircle size={18} aria-hidden />
+                {t.whatsappContinue}
+              </a>
+            )}
+          </div>
         )}
 
         <form onSubmit={onSubmit} aria-busy={busy} className="mt-6 w-full">

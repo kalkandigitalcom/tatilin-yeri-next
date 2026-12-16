@@ -4,9 +4,10 @@
    Önceden üretilmiş mp3 kliplerini (public/kalko/ses/…) sırayla çalar.
    • Ağız: Web Audio `AnalyserNode` ile anlık ses yüksekliği ölçülür,
      0..1 ağız açıklığına çevrilir (sessizlikte kapanır).
-   • Bir dil için ilk klip yüklenemezse (dosya henüz yok, ağ hatası)
-     o dil oturum boyunca "yok" sayılır ve çağıran tarayıcı sesine
-     döner; aynı eksik dosya için tekrar tekrar istek atılmaz.
+   • Bir klip yüklenemezse (dosya henüz yok, ağ hatası) o DOSYA oturum
+     boyunca "yok" sayılır ve çağıran o konuşma için tarayıcı sesine
+     döner; aynı eksik dosya için tekrar istek atılmaz. Diğer dosyalar
+     etkilenmez (ör. yalnız greeting.mp3 eksikse diğerleri çalar).
    • Hiçbir durumda hata fırlatmaz.
    =============================================================== */
 
@@ -40,7 +41,9 @@ export type ClipHandlers = {
 
 /**
  * Klipleri sırayla çalar. İlk klip yüklenemezse `onUnavailable` çağrılır
- * (hiç ses çıkmadan) ve `group` (ör. dil) oturum boyunca yok sayılır.
+ * (hiç ses çıkmadan) ve o dosya oturum boyunca yok sayılır. Listede
+ * önceden eksik bilinen bir dosya varsa doğrudan `onUnavailable`.
+ * `group` yalnız çağıranın kaydı içindir (ör. dil).
  * Dönen fonksiyon çalmayı hemen durdurur.
  */
 export function playClips(
@@ -49,7 +52,7 @@ export function playClips(
   h: ClipHandlers,
   onUnavailable: () => void
 ): () => void {
-  if (typeof window === "undefined" || !urls.length || unavailable.has(group)) {
+  if (typeof window === "undefined" || !urls.length || urls.some((u) => unavailable.has(u))) {
     onUnavailable();
     return () => {};
   }
@@ -127,13 +130,14 @@ export function playClips(
     audio.onended = () => playAt(i + 1);
     audio.onerror = () => {
       if (!started) {
-        /* İlk klip yok: bu dil için dosyalar henüz eklenmemiş. */
-        unavailable.add(group);
+        /* İlk klip yok: bu dosya henüz eklenmemiş. */
+        unavailable.add(urls[i]);
         stopped = true;
         cleanupNode();
         onUnavailable();
         return;
       }
+      unavailable.add(urls[i]);
       playAt(i + 1);
     };
     audio.src = urls[i];

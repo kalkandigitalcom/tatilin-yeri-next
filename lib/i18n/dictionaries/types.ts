@@ -768,6 +768,16 @@ export type Dictionary = {
       foundSpoken: string;
       updatedSpoken: string;
       removedSpoken: string;
+      roofHint: string;
+      roofProgress: string;
+      whatsappContinue: string;
+      whatsappMessage: string;
+      companionOpen: string;
+      companionHide: string;
+      companionHello: string;
+      companionVillaTip: string;
+      companionFavSaved: string;
+      companionBooked: string;
       poweredBy: string;
     };
     advantages: {

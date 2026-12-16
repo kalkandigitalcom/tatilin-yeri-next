@@ -29,9 +29,27 @@ export type KalkoMascotProps = {
   /** Ekran okuyucu etiketi; verilmezse SVG dekoratif sayılır. */
   label?: string;
   className?: string;
+  /** Gece: pencereler ışık yakar. */
+  night?: boolean;
+  /** Çatı ilerlemesi (alttan üste: bölge, kişi, tarih, özellik). Verilmezse çatı tam. */
+  roofTiles?: readonly [boolean, boolean, boolean, boolean];
+  /** Villa bulundu: kapı açık, içeriden ışık. */
+  doorOpen?: boolean;
+  /** Ararken bir yandan öbür yana koşar. */
+  running?: boolean;
 };
 
+import { useId } from "react";
+
 const INK = "#1d1b33";
+const ROOF_D = "M42 104 L130 28 L218 104 Q220 114 208 114 L52 114 Q40 114 42 104 Z";
+/** Kiremit sıraları, alttan üste: bölge, kişi, tarih, özellik. */
+const ROOF_BANDS: ReadonlyArray<{ y: number; h: number }> = [
+  { y: 92, h: 24 },
+  { y: 72, h: 20 },
+  { y: 52, h: 20 },
+  { y: 20, h: 32 },
+];
 const WALL = "#fff6e8";
 
 function darken(hex: string, f = 0.7): string {
@@ -84,7 +102,17 @@ const CSS = `
 @keyframes kalkoBlink{0%,92%,100%{transform:scaleY(0)}95%{transform:scaleY(1)}}
 @keyframes kalkoPuff{0%{opacity:0;transform:translateY(8px) scale(.6)}30%{opacity:1}100%{opacity:0;transform:translateY(-18px) scale(1.2)}}
 @keyframes kalkoConfetti{0%{opacity:0;transform:translateY(20px)}30%{opacity:1}100%{opacity:1;transform:translateY(0)}}
-@media (prefers-reduced-motion:reduce){.kalko-bob,.kalko-lid,.kalko-puff,.kalko-confetti rect,.kalko-confetti circle{animation:none!important}.kalko-roof,.kalko-shutter{transition:none}}
+.kalko-tile{transform-box:fill-box;transform-origin:50% 100%;animation:kalkoTile .5s cubic-bezier(.3,1.6,.5,1) both}
+.kalko-svg[data-run="1"] .kalko-runner{animation:kalkoRun 1.3s ease-in-out infinite}
+.kalko-leg{transform-box:view-box}
+.kalko-svg[data-run="1"] .kalko-leg-l{transform-origin:110px 210px;animation:kalkoLeg .28s ease-in-out infinite alternate}
+.kalko-svg[data-run="1"] .kalko-leg-r{transform-origin:150px 210px;animation:kalkoLeg .28s ease-in-out infinite alternate-reverse}
+.kalko-door-glow{animation:kalkoGlow 1.6s ease-in-out infinite}
+@keyframes kalkoTile{0%{opacity:0;transform:translateY(-14px) scaleY(.4)}100%{opacity:1;transform:none}}
+@keyframes kalkoRun{0%,100%{transform:translateX(-26px)}50%{transform:translateX(26px)}}
+@keyframes kalkoLeg{from{transform:rotate(-20deg)}to{transform:rotate(20deg)}}
+@keyframes kalkoGlow{0%,100%{opacity:.55}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.kalko-tile,.kalko-door-glow,.kalko-leg-l,.kalko-leg-r{animation:none!important}.kalko-svg[data-run="1"] .kalko-runner{animation:none}.kalko-bob,.kalko-lid,.kalko-puff,.kalko-confetti rect,.kalko-confetti circle{animation:none!important}.kalko-roof,.kalko-shutter{transition:none}}
 `;
 
 export default function KalkoMascot({
@@ -96,8 +124,14 @@ export default function KalkoMascot({
   mouth = 0,
   label,
   className,
+  night = false,
+  roofTiles,
+  doorOpen = false,
+  running = false,
 }: KalkoMascotProps) {
   const dark = darken(accent);
+  const clipId = `kalko-roof-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const windowFill = night ? "#ffe08a" : "#fff";
   const pose = POSES[mood];
   /* Göz bebekleri pencerenin içinde belirgin kayar; gövde de bakılan yöne hafifçe eğilir. */
   const lx = clamp(lookX, -1, 1) * 9;
@@ -132,6 +166,7 @@ export default function KalkoMascot({
     <svg
       className={["kalko-svg", className].filter(Boolean).join(" ")}
       data-mood={mood}
+      data-run={running ? "1" : "0"}
       width={size}
       height={Math.round((size * 250) / 260)}
       viewBox="0 0 260 250"
@@ -154,9 +189,11 @@ export default function KalkoMascot({
         </g>
       )}
 
+      <g className="kalko-runner">
       <g transform={lean}>
       <g className="kalko-bob">
-        <path d="M110 210 L106 230 M150 210 L154 230" stroke={INK} strokeWidth="7" strokeLinecap="round" />
+        <path className="kalko-leg kalko-leg-l" d="M110 210 L106 230" stroke={INK} strokeWidth="7" strokeLinecap="round" />
+        <path className="kalko-leg kalko-leg-r" d="M150 210 L154 230" stroke={INK} strokeWidth="7" strokeLinecap="round" />
         <path
           d="M92 236 Q92 224 108 226 L112 236 Z M168 236 Q168 224 152 226 L148 236 Z"
           fill="#fff"
@@ -179,8 +216,14 @@ export default function KalkoMascot({
           x="179" y="120" width="13" height="38" rx="3" fill={accent} stroke={INK} strokeWidth="3.5"
         />
 
-        <rect x="84" y="120" width="36" height="38" rx="9" fill="#fff" stroke={INK} strokeWidth="4" />
-        <rect x="140" y="120" width="36" height="38" rx="9" fill="#fff" stroke={INK} strokeWidth="4" />
+        {night && (
+          <>
+            <rect x="76" y="112" width="52" height="54" rx="16" fill="#ffd23f" opacity="0.35" />
+            <rect x="132" y="112" width="52" height="54" rx="16" fill="#ffd23f" opacity="0.35" />
+          </>
+        )}
+        <rect x="84" y="120" width="36" height="38" rx="9" fill={windowFill} stroke={INK} strokeWidth="4" />
+        <rect x="140" y="120" width="36" height="38" rx="9" fill={windowFill} stroke={INK} strokeWidth="4" />
         {happy ? (
           <path
             d="M92 144 Q102 128 112 144 M148 144 Q158 128 168 144"
@@ -230,20 +273,49 @@ export default function KalkoMascot({
 
         {armsInFront && armsJsx}
 
-        <path d="M118 212 L118 196 Q130 186 142 196 L142 212 Z" fill={dark} stroke={INK} strokeWidth="4" strokeLinejoin="round" />
-        <path d="M130 196 L138 199 L138 204 Q138 209 130 212 Q122 209 122 204 L122 199 Z" fill="#ffd23f" stroke={INK} strokeWidth="2" />
-        <text x="130" y="208" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="9" fontWeight="800" fill={INK}>
-          K
-        </text>
+        {doorOpen ? (
+          <>
+            <path d="M118 212 L118 196 Q130 186 142 196 L142 212 Z" fill={INK} stroke={INK} strokeWidth="4" strokeLinejoin="round" />
+            <path className="kalko-door-glow" d="M121 212 L121 198 Q130 191 139 198 L139 212 Z" fill="#ffd23f" />
+            <path d="M142 212 L142 196 L153 191 L153 217 Z" fill={dark} stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
+          </>
+        ) : (
+          <>
+            <path d="M118 212 L118 196 Q130 186 142 196 L142 212 Z" fill={dark} stroke={INK} strokeWidth="4" strokeLinejoin="round" />
+            <path d="M130 196 L138 199 L138 204 Q138 209 130 212 Q122 209 122 204 L122 199 Z" fill="#ffd23f" stroke={INK} strokeWidth="2" />
+            <text x="130" y="208" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="9" fontWeight="800" fill={INK}>
+              K
+            </text>
+          </>
+        )}
 
         <g className="kalko-roof" transform={roof}>
           <rect x="164" y="40" width="18" height="34" fill={dark} stroke={INK} strokeWidth="4" />
-          <path
-            d="M42 104 L130 28 L218 104 Q220 114 208 114 L52 114 Q40 114 42 104 Z"
-            fill={accent} stroke={INK} strokeWidth="5" strokeLinejoin="round"
-          />
-          <path d="M66 96 L194 96 M88 78 L172 78 M110 60 L150 60" stroke={dark} strokeWidth="4" strokeLinecap="round" />
+          {roofTiles ? (
+            <>
+              <defs>
+                <clipPath id={clipId}>
+                  <path d={ROOF_D} />
+                </clipPath>
+              </defs>
+              {/* Eksik kiremitler: açık zemin + silik çizgi; tamamlananlar acenta renginde yerine oturur. */}
+              <path d={ROOF_D} fill="#ffffff" fillOpacity="0.55" />
+              <g clipPath={`url(#${clipId})`}>
+                {ROOF_BANDS.map((b, i) =>
+                  roofTiles[i] ? <rect key={i} className="kalko-tile" x="36" y={b.y} width="188" height={b.h} fill={accent} /> : null
+                )}
+              </g>
+              <path d="M66 96 L194 96 M88 78 L172 78 M110 60 L150 60" stroke={INK} strokeOpacity="0.25" strokeWidth="3" strokeDasharray="6 5" strokeLinecap="round" />
+              <path d={ROOF_D} fill="none" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+            </>
+          ) : (
+            <>
+              <path d={ROOF_D} fill={accent} stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+              <path d="M66 96 L194 96 M88 78 L172 78 M110 60 L150 60" stroke={dark} strokeWidth="4" strokeLinecap="round" />
+            </>
+          )}
         </g>
+      </g>
       </g>
       </g>
 
