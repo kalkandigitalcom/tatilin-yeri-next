@@ -113,7 +113,9 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
   const [mouth, setMouth] = useState(0);
   const [look, setLook] = useState({ x: 0, y: 0 });
   const [sound, setSound] = useState(readSoundPref);
+  /* "Yazıyor" yalnız son tuştan sonraki kısa süre: kutu odakta diye gözler fareyi bırakmaz. */
   const [typing, setTyping] = useState(false);
+  const typingTimerRef = useRef(0);
   const [conv, setConv] = useState<KalkoConversation>(freshConversation);
   const [history, setHistory] = useState<KalkoConversation[]>(() => loadHistory());
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -220,6 +222,7 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
       document.body.style.overflow = prevOverflow;
       stopSpeechRef.current();
       window.clearTimeout(moodTimerRef.current);
+      window.clearTimeout(typingTimerRef.current);
     };
   }, []);
 
@@ -394,8 +397,8 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
     const r = mascotRef.current?.getBoundingClientRect();
     if (!r) return;
     setLook({
-      x: (e.clientX - (r.left + r.width / 2)) / (window.innerWidth / 2.2),
-      y: (e.clientY - (r.top + r.height * 0.55)) / (window.innerHeight / 2.4),
+      x: (e.clientX - (r.left + r.width / 2)) / (window.innerWidth / 3),
+      y: (e.clientY - (r.top + r.height * 0.55)) / (window.innerHeight / 3),
     });
   };
   const typingLook = { x: -0.6 + Math.min(1.2, query.length / 38), y: 0.9 };
@@ -617,11 +620,11 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
           <KalkoMascot
             mood={shownMood}
             accent={accent}
-            size={280}
+            size={440}
             lookX={typing ? typingLook.x : look.x}
             lookY={typing ? typingLook.y : look.y}
             mouth={mouth}
-            className="h-auto w-[min(56vw,280px)]"
+            className="h-auto w-[min(78vw,50vh,440px)]"
           />
         </button>
 
@@ -679,9 +682,10 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
                 if (voice.active) voice.detach();
                 else if (voice.status === "done" || voice.status === "error") voice.reset();
                 setQuery(e.target.value);
+                setTyping(true);
+                window.clearTimeout(typingTimerRef.current);
+                typingTimerRef.current = window.setTimeout(() => setTyping(false), 1500);
               }}
-              onFocus={() => setTyping(true)}
-              onBlur={() => setTyping(false)}
               placeholder={started ? t.placeholderMore : t.placeholder}
               aria-describedby={voiceStatusId}
               className="min-w-0 flex-1 !border-0 !bg-transparent py-2 text-[16px] !text-[#0b1f3a] placeholder:!text-[#64748b] focus:outline-none focus:!shadow-none"

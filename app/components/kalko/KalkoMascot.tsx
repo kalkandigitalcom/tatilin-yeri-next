@@ -99,8 +99,10 @@ export default function KalkoMascot({
 }: KalkoMascotProps) {
   const dark = darken(accent);
   const pose = POSES[mood];
-  const lx = clamp(lookX, -1, 1) * 6;
-  const ly = clamp(lookY, -1, 1) * 6 + (mood === "think" ? -8 : mood === "sad" ? 6 : 0);
+  /* Göz bebekleri pencerenin içinde belirgin kayar; gövde de bakılan yöne hafifçe eğilir. */
+  const lx = clamp(lookX, -1, 1) * 9;
+  const ly = clamp(lookY, -1, 1) * 8 + (mood === "think" ? -8 : mood === "sad" ? 6 : 0);
+  const lean = `rotate(${(clamp(lookX, -1, 1) * 4).toFixed(2)} 130 236)`;
   const happy = mood === "found";
   const squint = mood === "ouch";
   const roof =
@@ -152,6 +154,7 @@ export default function KalkoMascot({
         </g>
       )}
 
+      <g transform={lean}>
       <g className="kalko-bob">
         <path d="M110 210 L106 230 M150 210 L154 230" stroke={INK} strokeWidth="7" strokeLinecap="round" />
         <path
@@ -210,8 +213,8 @@ export default function KalkoMascot({
 
         {mood === "talk" ? (
           <g>
-            <ellipse cx="130" cy="172" rx={10 + open * 4} ry={2 + open * 9} fill={INK} />
-            {open > 0.45 && <ellipse cx="130" cy={174 + open * 5} rx="6" ry={1.5 + open * 3} fill="#ff8fa3" />}
+            <ellipse cx="130" cy="173" rx={10 + open * 7} ry={2 + open * 13} fill={INK} />
+            {open > 0.4 && <ellipse cx="130" cy={176 + open * 7} rx={5 + open * 3} ry={1.5 + open * 4} fill="#ff8fa3" />}
           </g>
         ) : m ? (
           <path
@@ -241,6 +244,7 @@ export default function KalkoMascot({
           />
           <path d="M66 96 L194 96 M88 78 L172 78 M110 60 L150 60" stroke={dark} strokeWidth="4" strokeLinecap="round" />
         </g>
+      </g>
       </g>
 
       {mood === "think" && (

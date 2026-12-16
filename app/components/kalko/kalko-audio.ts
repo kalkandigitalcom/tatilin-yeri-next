@@ -60,6 +60,8 @@ export function playClips(
   let analyser: AnalyserNode | null = null;
   let source: MediaElementAudioSourceNode | null = null;
   const buf = new Float32Array(1024);
+  /* Ağız titremesin: hedefe yumuşak yaklaşır. */
+  let smooth = 0;
 
   const cleanupNode = () => {
     try {
@@ -91,7 +93,8 @@ export function playClips(
       analyser.getFloatTimeDomainData(buf);
       let sum = 0;
       for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
-      h.onMouth(mouthFromLevel(Math.sqrt(sum / buf.length)));
+      smooth += (mouthFromLevel(Math.sqrt(sum / buf.length)) - smooth) * 0.45;
+      h.onMouth(Math.round(smooth * 20) / 20);
     } else if (current) {
       /* Web Audio yoksa: basit açılıp kapanma. */
       h.onMouth(Math.floor(current.currentTime * 8) % 2 ? 0.75 : 0.2);
