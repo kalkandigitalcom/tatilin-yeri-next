@@ -80,6 +80,7 @@ export type RateLimitGroup =
   | "reservation_check"
   | "contact"
   | "offer"
+  | "kalko"
   | "totp"
   | "totp-disable"
   | "totp-recovery-regenerate";
@@ -109,6 +110,9 @@ const GROUP_CONFIG: Record<
   /* 🛡️ PUBLIC TEKLİF FORMU — anon insert artık server route'ta;
      spam/flood koruması. */
   offer: { requests: 5, window: "10 m" },
+  /* 🏠 KALKO KULLANIM OLAYLARI — /api/public/kalko-event (anonim sayaç;
+     sohbet başına birkaç olay). Sel / sahte trafik koruması. */
+  kalko: { requests: 60, window: "1 m" },
   /* 🛡️ TOTP 2FA — /api/auth/2fa/verify brute-force koruması (IP-bazlı;
      hesap-bazlı totp_failed_attempts/totp_locked_until AYRI katman,
      bkz. totp-verify.service.ts). Login'deki 5 deneme/15dk desenine

@@ -8,7 +8,7 @@ import { localeOfPath } from "@/lib/i18n/routing/url";
 
 import KalkoMascot, { type KalkoMood } from "./KalkoMascot";
 import type { KalkoOverlayProps } from "./KalkoOverlay";
-import { KALKO_OPEN_EVENT } from "./kalko-events";
+import { KALKO_OPEN_EVENT, type KalkoOpenSource } from "./kalko-events";
 import { unlockKalkoAudio } from "./kalko-audio";
 
 /* ===============================================================
@@ -66,6 +66,7 @@ export default function KalkoCompanion({ whatsappHref }: { whatsappHref: string 
   const t = getDictionary(locale).home.kalko;
 
   const [open, setOpen] = useState(false);
+  const [openSource, setOpenSource] = useState<KalkoOpenSource>("companion");
   const [Overlay, setOverlay] = useState<ComponentType<KalkoOverlayProps> | null>(null);
   const [bubble, setBubble] = useState<string | null>(null);
   const [mood, setMood] = useState<KalkoMood>("idle");
@@ -79,11 +80,15 @@ export default function KalkoCompanion({ whatsappHref }: { whatsappHref: string 
       .catch(() => {});
   }, [Overlay]);
 
-  const openChat = useCallback(() => {
-    load();
-    setBubble(null);
-    setOpen(true);
-  }, [load]);
+  const openChat = useCallback(
+    (from: KalkoOpenSource = "companion") => {
+      load();
+      setBubble(null);
+      setOpenSource(from);
+      setOpen(true);
+    },
+    [load]
+  );
 
   /** Kısa tepki: balon + hâl, sonra sakinleşir. */
   const react = useCallback((text: string, m: KalkoMood, ms: number) => {
@@ -100,7 +105,8 @@ export default function KalkoCompanion({ whatsappHref }: { whatsappHref: string 
   useEffect(() => {
     const onOpen = (e: Event) => {
       e.preventDefault();
-      openChat();
+      const from = (e as CustomEvent<{ source?: KalkoOpenSource }>).detail?.source ?? "hero";
+      openChat(from);
     };
     window.addEventListener(KALKO_OPEN_EVENT, onOpen);
     return () => window.removeEventListener(KALKO_OPEN_EVENT, onOpen);
@@ -158,7 +164,7 @@ export default function KalkoCompanion({ whatsappHref }: { whatsappHref: string 
               type="button"
               onClick={() => {
                 unlockKalkoAudio();
-                openChat();
+                openChat("companion");
               }}
               onMouseEnter={load}
               onFocus={load}
@@ -175,7 +181,7 @@ export default function KalkoCompanion({ whatsappHref }: { whatsappHref: string 
                 type="button"
                 onClick={() => {
                   unlockKalkoAudio();
-                  openChat();
+                  openChat("bubble");
                 }}
                 className="mb-6 rounded-2xl rounded-bl-sm border border-[#1d1b33]/10 bg-white px-3.5 py-2.5 text-left text-[13.5px] font-medium leading-snug text-[#1d1b33] shadow-[0_12px_28px_-14px_rgba(11,31,58,0.55)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#02aae5]"
               >
@@ -189,6 +195,7 @@ export default function KalkoCompanion({ whatsappHref }: { whatsappHref: string 
         <Overlay
           locale={locale}
           whatsappHref={whatsappHref}
+          source={openSource}
           onClose={() => {
             setOpen(false);
             window.setTimeout(() => buttonRef.current?.focus(), 0);

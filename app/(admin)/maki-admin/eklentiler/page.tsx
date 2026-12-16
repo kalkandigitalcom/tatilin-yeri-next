@@ -10,7 +10,7 @@ export default function PluginsPage() {
       <div>
         <h1 className="font-display text-2xl text-[var(--color-stone-900)]">Eklentiler</h1>
         <p className="text-sm text-[var(--color-stone-500)] mt-1">
-          Harici sistemlerle entegrasyonlar. Her eklenti mevcut rezervasyon ve iCal akışından bağımsız çalışır.
+          Siteye eklenen ek özellikler. Her eklenti mevcut arama, rezervasyon ve iCal akışından bağımsız çalışır.
         </p>
       </div>
       <div className="grid gap-4 md:grid-cols-2">

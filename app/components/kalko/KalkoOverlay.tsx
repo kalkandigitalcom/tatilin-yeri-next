@@ -51,6 +51,7 @@ import {
 } from "./kalko-history";
 import { speakLines } from "./kalko-voice";
 import { unlockKalkoAudio } from "./kalko-audio";
+import { trackKalko } from "./kalko-track";
 import { voiceLineUrl, type VoiceLineId } from "./kalko-voice-lines";
 
 /* ===============================================================
@@ -79,6 +80,8 @@ export type KalkoOverlayProps = {
   accent?: string;
   /** Acentanın WhatsApp bağlantısı (ayarlar); varsa "WhatsApp'tan devam et". */
   whatsappHref?: string | null;
+  /** Kullanım analizi: sohbet nereden açıldı. */
+  source?: "companion" | "hero" | "bubble";
 };
 
 type Phase = "ready" | "thinking" | "talking" | "found" | "nothing" | "error";
@@ -108,6 +111,7 @@ export default function KalkoOverlay({
   onClose,
   accent = "#02aae5",
   whatsappHref = null,
+  source = "hero",
 }: KalkoOverlayProps) {
   const dict = getDictionary(locale).home;
   const t = dict.kalko;
@@ -157,6 +161,16 @@ export default function KalkoOverlay({
   }, []);
 
   /** Sohbeti günceller ve geçmişe yazar (yalnız bu tarayıcı). */
+  /* 📊 Kullanım analizi: açılış bir kez sayılır (metin gönderilmez). */
+  const openedRef = useRef(false);
+  useEffect(() => {
+    if (openedRef.current) return;
+    openedRef.current = true;
+    trackKalko({ event: "open", locale, source });
+  }, [locale, source]);
+  /** Son gönderilen metin sesle mi yazıldı (analiz için). */
+  const voiceUsedRef = useRef(false);
+
   const saveConv = useCallback((next: KalkoConversation) => {
     setConv(next);
     setHistory(upsertConversation(next));
@@ -275,7 +289,7 @@ export default function KalkoOverlay({
     return () => window.removeEventListener("keydown", onKey);
   }, [close, voice, historyOpen]);
 
-  const run = async (text: string) => {
+  const run = async (text: string, input: "text" | "voice" | "chip" | "quick" = "text") => {
     voice.detach();
     const q = text.trim();
     if (q.length < 2) {
@@ -314,6 +328,7 @@ export default function KalkoOverlay({
             ]);
         saveConv({ ...base, turns: [...base.turns, { role: "kalko", text: msg }] });
         if (prev) setFollowUp(nextQuestion(prev));
+        trackKalko({ event: "message", locale, input, understood: false });
         say(msg, "sad", [line]);
         return;
       }
@@ -337,6 +352,17 @@ export default function KalkoOverlay({
       if (reply.notes.date) lines.push("date-note");
       if (reply.notes.unsupported) lines.push("unsupported-note");
       lines.push(questionLine);
+      trackKalko({
+        event: "message",
+        locale,
+        input,
+        understood: true,
+        hasRegion: merged.regionIds.length > 0,
+        hasGuests: merged.guests !== null,
+        hasDates: merged.start !== null && merged.end !== null,
+        hasExtras: (merged.typeIds?.length ?? 0) > 0 || merged.featureIds.length > 0,
+        regionIds: merged.regionIds.slice(0, 10),
+      });
       say(full, "found", lines);
     } catch {
       if (seq !== runSeqRef.current) return;
@@ -348,7 +374,9 @@ export default function KalkoOverlay({
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (phase === "thinking") return;
-    void run(query);
+    const input = voiceUsedRef.current ? "voice" : "text";
+    voiceUsedRef.current = false;
+    void run(query, input);
   };
 
   const startNew = () => {
@@ -365,7 +393,14 @@ export default function KalkoOverlay({
     inputRef.current?.focus();
   };
 
+  /** Sonuç bağlantısı: analiz + pencereyi kapat (sayfa geçişinde açık kalmasın). */
+  const openResults = () => {
+    trackKalko({ event: "results_click", locale });
+    close();
+  };
+
   const resume = (c: KalkoConversation) => {
+    trackKalko({ event: "history_resume", locale });
     runSeqRef.current++;
     stopSpeechRef.current();
     setConv(c);
@@ -601,7 +636,7 @@ export default function KalkoOverlay({
                     {c.href && (
                       <Link
                         href={c.href}
-                        onClick={close}
+                        onClick={openResults}
                         className="inline-flex min-h-10 items-center rounded-full border border-white/40 px-3.5 text-[13px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                       >
                         {t.showResults}
@@ -715,7 +750,7 @@ export default function KalkoOverlay({
           <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
             <Link
               href={conv.href}
-              onClick={close}
+              onClick={openResults}
               className="kalko-key inline-flex min-h-12 items-center gap-2 rounded-full bg-[#ffd23f] px-7 text-[15px] font-bold text-[#1d1b33] shadow-[0_14px_30px_-12px_rgba(0,0,0,0.5)] transition-transform hover:-translate-y-[1px] focus:outline-none focus-visible:ring-4 focus-visible:ring-white motion-reduce:transition-none"
             >
               <KeyRound size={18} aria-hidden />
@@ -726,7 +761,10 @@ export default function KalkoOverlay({
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => stopSpeechRef.current()}
+                onClick={() => {
+                  stopSpeechRef.current();
+                  trackKalko({ event: "whatsapp_click", locale });
+                }}
                 className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#0f7a36] px-6 text-[15px] font-bold text-white shadow-[0_14px_30px_-12px_rgba(0,0,0,0.5)] focus:outline-none focus-visible:ring-4 focus-visible:ring-white"
               >
                 <MessageCircle size={18} aria-hidden />
@@ -763,6 +801,10 @@ export default function KalkoOverlay({
               describedBy={voiceStatusId}
               onToggle={() => {
                 stopSpeechRef.current();
+                if (!voice.active) {
+                  voiceUsedRef.current = true;
+                  trackKalko({ event: "voice", locale });
+                }
                 voice.toggle(query);
               }}
             />
@@ -792,7 +834,7 @@ export default function KalkoOverlay({
               <button
                 key={c.label}
                 type="button"
-                onClick={() => void run(c.query)}
+                onClick={() => void run(c.query, "quick")}
                 className="min-h-10 rounded-full border border-white/50 bg-white px-4 text-[13.5px] font-semibold text-[#062f4d] hover:bg-[#ffd23f] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd23f]"
               >
                 {c.label}
@@ -810,7 +852,7 @@ export default function KalkoOverlay({
                 key={c.label}
                 type="button"
                 disabled={busy}
-                onClick={() => void run(c.query)}
+                onClick={() => void run(c.query, "chip")}
                 className="min-h-10 rounded-full border border-white/40 bg-white/12 px-4 text-[13.5px] font-medium backdrop-blur-md hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-60"
               >
                 {c.label}

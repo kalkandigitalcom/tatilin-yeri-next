@@ -278,7 +278,7 @@ export const SIDEBAR_PERMISSIONS: PermissionItem[] = [
      birebir parity. */
   { key: "reviews", label: "Yorumlar", group: "İçerik" },
 
-  // Eklentiler — harici sistem entegrasyonları (Kiraligim vb.).
+  // Eklentiler — Kalko (Kalkan Digital AI) vb.
   { key: "plugins", label: "Eklentiler", group: "Eklentiler" },
 
   // Sistem

@@ -56,16 +56,12 @@ export const externalCalendarSourceServerRepository = {
   },
 
   /** Aktif source id'leri — cron sync loop input'u (.select("id")
-   *  .eq("is_active", true)). Pasif source'lar sync edilmez.
-   *  Kiraligim eklentisinin kaynakları (source_type = 'kiraligim')
-   *  iCal değildir; kendi senkronuyla yazılır → bu listeye girmez.
-   *  Diğer bütün source_type değerleri için davranış aynıdır. */
+   *  .eq("is_active", true)). Pasif source'lar sync edilmez. */
   async findActiveIds() {
     return await dbAdmin
       .from("external_calendar_sources")
       .select("id")
-      .eq("is_active", true)
-      .neq("source_type", "kiraligim");
+      .eq("is_active", true);
   },
 
   /** Sync — source row fetch (id, villa_id, source_name, ical_url,

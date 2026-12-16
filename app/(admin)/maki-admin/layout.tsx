@@ -265,8 +265,8 @@ const menuGroups: MenuGroup[] = [
     ],
   },
   {
-    /* 🧩 Eklentiler — harici sistem entegrasyonları (ilk eklenti:
-       Kiraligim merkezi takvim). Kayıt: lib/plugins/registry.ts.
+    /* 🧩 Eklentiler — Kalko (Kalkan Digital AI) vb.
+       Kayıt: lib/plugins/registry.ts.
        Tek izin anahtarı: "plugins". */
     label: "Eklentiler",
     items: [

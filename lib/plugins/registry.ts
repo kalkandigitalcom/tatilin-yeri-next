@@ -19,11 +19,11 @@ export type PluginManifest = {
 
 export const PLUGINS: readonly PluginManifest[] = [
   {
-    key: "kiraligim",
-    name: "Kiraligim",
+    key: "kalko",
+    name: "Kalko · Kalkan Digital AI",
     description:
-      "Merkezi Kiraligim takviminden villa dolulukları: villa eşleştirme, ilk senkron, değişiklik akışı ve imzalı webhook.",
-    href: "/maki-admin/eklentiler/kiraligim",
+      "“Kalko ile Villa Bul” asistanının kullanım analizi: aylık açılış, kullanan kişi, anlaşılma oranı, villalara ve WhatsApp'a yönlendirme, en çok sorulan bölgeler.",
+    href: "/maki-admin/eklentiler/kalko",
   },
 ];
 
