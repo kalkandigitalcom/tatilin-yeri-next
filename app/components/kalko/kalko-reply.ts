@@ -84,10 +84,14 @@ export function buildKalkoReply(
   vocab: Vocabulary,
   locale: Locale,
   t: KalkoReplyTexts
-): { text: string; parts: string[] } {
+): { text: string; parts: string[]; notes: { date: boolean; unsupported: boolean } } {
   const parts = criteriaParts(criteria, vocab, locale, t);
   const sentences = [t.found.replace("{parts}", parts.join(", "))];
-  if (parsed.dateIssue && !(criteria.start && criteria.end)) sentences.push(t.dateNote);
-  if (parsed.unsupported.length > 0) sentences.push(t.unsupportedNote);
-  return { text: sentences.join(" "), parts };
+  const notes = {
+    date: parsed.dateIssue !== null && !(criteria.start && criteria.end),
+    unsupported: parsed.unsupported.length > 0,
+  };
+  if (notes.date) sentences.push(t.dateNote);
+  if (notes.unsupported) sentences.push(t.unsupportedNote);
+  return { text: sentences.join(" "), parts, notes };
 }

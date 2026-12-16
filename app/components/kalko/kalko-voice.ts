@@ -14,6 +14,8 @@
    Bu modül DOM'a dokunmaz; yalnız geri çağırımlar üretir.
    =============================================================== */
 
+import { playClips } from "./kalko-audio";
+
 const CHAR_MS = 68;
 const MAX_TEXT = 600;
 const VOWELS = new Set("aeıioöuüâîûäAEIİOÖUÜÄ".split(""));
@@ -174,5 +176,30 @@ export function speak(text: string, opts: SpeakOptions, h: SpeakHandlers): () =>
       }
     }
     finish();
+  };
+}
+
+/* ---------------------------------------------------------------
+   🎙️ HAZIR SES DOSYALARI ÖNCE, TARAYICI SESİ YEDEK
+   ---------------------------------------------------------------
+   `clips` (public/kalko/ses/<dil>/<kimlik>.mp3) varsa onlar çalınır;
+   o dilin dosyaları henüz yoksa `fallbackText` tarayıcı sesiyle okunur.
+   Ses kapalıysa (audible:false) yalnız ağız animasyonu oynar.
+   --------------------------------------------------------------- */
+export function speakLines(
+  clips: { urls: string[]; group: string },
+  fallbackText: string,
+  opts: SpeakOptions,
+  h: SpeakHandlers
+): () => void {
+  if (!opts.audible || !clips.urls.length) return speak(fallbackText, opts, h);
+  let fallbackStop: (() => void) | null = null;
+  /* onUnavailable eşzamanlı da gelebilir: yedek ayrı değişkende tutulur. */
+  const clipStop = playClips(clips.urls, clips.group, h, () => {
+    if (!fallbackStop) fallbackStop = speak(fallbackText, opts, h);
+  });
+  return () => {
+    clipStop();
+    fallbackStop?.();
   };
 }

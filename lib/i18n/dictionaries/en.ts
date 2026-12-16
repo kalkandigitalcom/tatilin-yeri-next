@@ -555,6 +555,10 @@ export const en: Dictionary = {
       historyClearConfirm: "Delete your whole chat history?",
       historyClearYes: "Yes, delete",
       historyClearNo: "Cancel",
+      thinkingSpoken: "Hmm, let me have a look…",
+      foundSpoken: "Got it! I've prepared the villas.",
+      updatedSpoken: "Updated!",
+      removedSpoken: "Okay, I've removed it.",
       poweredBy: "Kalko · Kalkan Digital AI",
     },
     advantages: {

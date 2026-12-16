@@ -47,7 +47,8 @@ import {
   upsertConversation,
   type KalkoConversation,
 } from "./kalko-history";
-import { speak } from "./kalko-voice";
+import { speakLines } from "./kalko-voice";
+import { voiceLineUrl, type VoiceLineId } from "./kalko-voice-lines";
 
 /* ===============================================================
    🏠 KALKO İLE VİLLA BUL — TAM EKRAN SOHBET (ÜCRETSİZ)
@@ -61,7 +62,9 @@ import { speak } from "./kalko-voice";
        (`kalko-history`), istenince silinir.
      • Dinleme: mevcut `useSpeechRecognition`. Metin yalnız kutuya
        yazılır; arama kullanıcı gönderince başlar.
-     • Konuşma: tarayıcının kendi sesi (`speechSynthesis`), kapatılabilir.
+     • Konuşma: önceden üretilmiş sabit cümle dosyaları
+       (`public/kalko/ses/<dil>/<kimlik>.mp3`, kalko-voice-lines); dosya
+       yoksa tarayıcının kendi sesi. Çalışırken ses servisine istek yok.
    Sonuç: mevcut `/arama` adresi (`buildAiSearchHref`) — arama, fiyat ve
    rezervasyon mantığına dokunulmaz.
    =============================================================== */
@@ -146,12 +149,13 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
 
   /* 🔊 Konuşma: bitince `after` hâline geçer. */
   const say = useCallback(
-    (text: string, after: KalkoMood) => {
+    (text: string, after: KalkoMood, lines: VoiceLineId[]) => {
       stopSpeechRef.current();
       setBubble(text);
       setMood("talk");
       setPhase((p) => (p === "thinking" ? "talking" : p));
-      stopSpeechRef.current = speak(
+      stopSpeechRef.current = speakLines(
+        { urls: lines.map((id) => voiceLineUrl(locale, id)), group: locale },
         text,
         { lang, audible: sound },
         {
@@ -163,7 +167,22 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
         }
       );
     },
-    [lang, sound]
+    [lang, locale, sound]
+  );
+
+  /** Kısa efekt cümlesi (düşünme, dokunma): ağız/hâl değişmez; dosya yoksa sessiz. */
+  const blurb = useCallback(
+    (id: VoiceLineId) => {
+      if (!sound) return;
+      stopSpeechRef.current();
+      stopSpeechRef.current = speakLines(
+        { urls: [voiceLineUrl(locale, id)], group: locale },
+        "",
+        { lang, audible: true },
+        { onMouth: () => {} }
+      );
+    },
+    [lang, locale, sound]
   );
 
   /* 🎙️ Dinleme: yalnız kutuyu doldurur (otomatik arama yok). */
@@ -204,6 +223,14 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
     };
   }, []);
 
+  /* 👋 Açılışta Kalko kendini tanıtır (ses açıksa). */
+  const greetedRef = useRef(false);
+  useEffect(() => {
+    if (greetedRef.current) return;
+    greetedRef.current = true;
+    say(t.greeting, "idle", ["greeting"]);
+  }, [say, t.greeting]);
+
   const close = useCallback(() => {
     stopSpeechRef.current();
     voice.cancel();
@@ -232,7 +259,7 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
     voice.detach();
     const q = text.trim();
     if (q.length < 2) {
-      say(t.emptyQuery, "idle");
+      say(t.emptyQuery, "idle", ["empty-query"]);
       return;
     }
     const seq = ++runSeqRef.current;
@@ -248,6 +275,7 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
     setPhase("thinking");
     setMood("think");
     setBubble(t.statusThinking);
+    blurb("thinking");
     try {
       const [vocabulary] = await Promise.all([loadAiVocabulary(), new Promise((r) => window.setTimeout(r, THINK_MS))]);
       if (seq !== runSeqRef.current) return;
@@ -258,25 +286,42 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
       const merged = usable ? mergeCriteria(prev, next, parsed, vocabulary) : null;
 
       if (!merged || !hasAnyCriteria(merged)) {
-        const msg = prev ? t.nothingKeep : pick([t.nothing1, t.nothing2]);
+        const [msg, line]: [string, VoiceLineId] = prev
+          ? [t.nothingKeep, "nothing-keep"]
+          : pick<[string, VoiceLineId]>([
+              [t.nothing1, "nothing-1"],
+              [t.nothing2, "nothing-2"],
+            ]);
         saveConv({ ...base, turns: [...base.turns, { role: "kalko", text: msg }] });
         if (prev) setFollowUp(nextQuestion(prev));
-        say(msg, "sad");
+        say(msg, "sad", [line]);
         return;
       }
 
       const href = buildAiSearchHref(merged, vocabulary, locale);
       const reply = buildKalkoReply(parsed, merged, vocabulary, locale, { ...t, found: prev ? t.updated : t.found });
       const fq = nextQuestion(merged);
-      const question = fq === "region" ? t.askRegion : fq === "guests" ? t.askGuests : fq === "dates" ? t.askDates : t.allSet;
+      const [question, questionLine]: [string, VoiceLineId] =
+        fq === "region"
+          ? [t.askRegion, "ask-region"]
+          : fq === "guests"
+            ? [t.askGuests, "ask-guests"]
+            : fq === "dates"
+              ? [t.askDates, "ask-dates"]
+              : [t.allSet, "all-set"];
       const full = `${reply.text} ${question}`;
       saveConv({ ...base, criteria: merged, href, turns: [...base.turns, { role: "kalko", text: full }] });
       setFollowUp(fq);
-      say(full, "found");
+      /* Sesli kısım sabit cümlelerden; ayrıntılar ekranda etiket olarak. */
+      const lines: VoiceLineId[] = [prev ? "updated" : "found"];
+      if (reply.notes.date) lines.push("date-note");
+      if (reply.notes.unsupported) lines.push("unsupported-note");
+      lines.push(questionLine);
+      say(full, "found", lines);
     } catch {
       if (seq !== runSeqRef.current) return;
       setPhase("error");
-      say(t.error, "sad");
+      say(t.error, "sad", ["error"]);
     }
   };
 
@@ -328,11 +373,8 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
       })
     );
     setFollowUp(any ? nextQuestion(c) : null);
-    setBubble(msg);
-    if (!any) {
-      setPhase("ready");
-      setMood("idle");
-    }
+    if (!any) setPhase("ready");
+    say(msg, any ? "found" : "idle", ["removed"]);
   };
 
   const toggleSound = () => {
@@ -363,7 +405,13 @@ export default function KalkoOverlay({ locale = DEFAULT_LOCALE, onClose, accent 
     if (phase === "thinking" || mood === "talk") return;
     const prev = mood;
     setMood("ouch");
-    setBubble(pick([t.ouch1, t.ouch2, t.ouch3]));
+    const [line, id] = pick<[string, VoiceLineId]>([
+      [t.ouch1, "ouch-1"],
+      [t.ouch2, "ouch-2"],
+      [t.ouch3, "ouch-3"],
+    ]);
+    setBubble(line);
+    blurb(id);
     window.clearTimeout(moodTimerRef.current);
     moodTimerRef.current = window.setTimeout(() => setMood(prev === "ouch" ? "idle" : prev), 1100);
   };

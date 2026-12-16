@@ -763,6 +763,11 @@ export type Dictionary = {
       historyClearConfirm: string;
       historyClearYes: string;
       historyClearNo: string;
+      /** Yalnız sesli söylenen sabit cümleler (kalko-voice-lines). */
+      thinkingSpoken: string;
+      foundSpoken: string;
+      updatedSpoken: string;
+      removedSpoken: string;
       poweredBy: string;
     };
     advantages: {

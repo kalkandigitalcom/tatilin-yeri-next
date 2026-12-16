@@ -556,6 +556,10 @@ export const de: Dictionary = {
       historyClearConfirm: "Gesamten Chatverlauf löschen?",
       historyClearYes: "Ja, löschen",
       historyClearNo: "Abbrechen",
+      thinkingSpoken: "Hmm, mal schauen…",
+      foundSpoken: "Alles klar! Ich habe die Villen vorbereitet.",
+      updatedSpoken: "Aktualisiert!",
+      removedSpoken: "Okay, habe ich entfernt.",
       poweredBy: "Kalko · Kalkan Digital AI",
     },
     advantages: {

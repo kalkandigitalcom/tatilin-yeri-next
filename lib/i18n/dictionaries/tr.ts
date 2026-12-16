@@ -569,6 +569,10 @@ export const tr: Dictionary = {
       historyClearConfirm: "Tüm sohbet geçmişi silinsin mi?",
       historyClearYes: "Evet, sil",
       historyClearNo: "Vazgeç",
+      thinkingSpoken: "Hımm, bir bakayım…",
+      foundSpoken: "Tamamdır! Villaları hazırladım.",
+      updatedSpoken: "Güncelledim!",
+      removedSpoken: "Tamam, çıkardım.",
       poweredBy: "Kalko · Kalkan Digital AI",
     },
     advantages: {
