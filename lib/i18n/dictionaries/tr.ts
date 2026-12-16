@@ -578,7 +578,6 @@ export const tr: Dictionary = {
       whatsappContinue: "WhatsApp'tan devam et",
       whatsappMessage: "Merhaba! Kalko ile villa arıyorum: {parts}. Arama: {url}",
       companionOpen: "Kalko ile villa bul",
-      companionHide: "Kalko'yu gizle",
       companionHello: "Villa mı arıyorsun? Bana anlat, birlikte bulalım!",
       companionVillaTip: "Beğendin mi? Kalbe dokun, senin için saklayayım!",
       companionFavSaved: "Kaydettim! Favorilerinde seni bekliyor.",

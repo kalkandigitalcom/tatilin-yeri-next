@@ -15,6 +15,8 @@ import type { Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import type { Dictionary } from "@/lib/i18n/dictionaries/types";
 
+import { VOICE_MANIFEST } from "./kalko-voice-manifest";
+
 type KalkoTexts = Dictionary["home"]["kalko"];
 
 /** Dosya adı (kimlik) → sözlük anahtarı. Sıra, listenin sırasıdır. */
@@ -46,8 +48,12 @@ export const VOICE_LINE_IDS = Object.keys(VOICE_LINES) as VoiceLineId[];
 
 export const VOICE_BASE_PATH = "/kalko/ses";
 
+/** Dosya adresi + içerikten türeyen sürüm (`?v=`). Bir mp3 değişince adres de
+ *  değişir → tarayıcı / Cloudflare önbelleği (max-age 4 saat) eski sesi çalmaz.
+ *  Sürümler `kalko-voice-manifest.ts`'te, testle üretilir ve denetlenir. */
 export function voiceLineUrl(locale: Locale, id: VoiceLineId): string {
-  return `${VOICE_BASE_PATH}/${locale}/${id}.mp3`;
+  const v = VOICE_MANIFEST[`${locale}/${id}`];
+  return `${VOICE_BASE_PATH}/${locale}/${id}.mp3${v ? `?v=${v}` : ""}`;
 }
 
 export function voiceLineText(locale: Locale, id: VoiceLineId): string {

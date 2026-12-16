@@ -773,7 +773,6 @@ export type Dictionary = {
       whatsappContinue: string;
       whatsappMessage: string;
       companionOpen: string;
-      companionHide: string;
       companionHello: string;
       companionVillaTip: string;
       companionFavSaved: string;

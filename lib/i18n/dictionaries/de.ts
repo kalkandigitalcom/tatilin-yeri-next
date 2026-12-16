@@ -565,7 +565,6 @@ export const de: Dictionary = {
       whatsappContinue: "Auf WhatsApp weiter",
       whatsappMessage: "Hallo! Ich suche mit Kalko eine Villa: {parts}. Suche: {url}",
       companionOpen: "Villa finden mit Kalko",
-      companionHide: "Kalko ausblenden",
       companionHello: "Suchst du eine Villa? Erzähl es mir, wir finden sie zusammen!",
       companionVillaTip: "Gefällt sie dir? Tipp aufs Herz, ich merke sie mir!",
       companionFavSaved: "Gespeichert! Sie wartet in deinen Favoriten.",

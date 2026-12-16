@@ -246,6 +246,10 @@ export default function KalkoOverlay({
     say(t.greeting, "idle", ["greeting"]);
   }, [say, t.greeting]);
 
+  /* Kapatma: ses susar, dinleme biter, pencere kapanır. Sonuç bağlantısına
+     tıklanınca da çağrılır: köşedeki Kalko sayfa geçişlerinde yerinde
+     kaldığı için pencere kendiliğinden kapanmaz, arama sayfasının önünde
+     kalırdı. */
   const close = useCallback(() => {
     stopSpeechRef.current();
     voice.cancel();
@@ -593,7 +597,7 @@ export default function KalkoOverlay({
                     {c.href && (
                       <Link
                         href={c.href}
-                        onClick={() => stopSpeechRef.current()}
+                        onClick={close}
                         className="inline-flex min-h-10 items-center rounded-full border border-white/40 px-3.5 text-[13px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                       >
                         {t.showResults}
@@ -707,7 +711,7 @@ export default function KalkoOverlay({
           <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
             <Link
               href={conv.href}
-              onClick={() => stopSpeechRef.current()}
+              onClick={close}
               className="kalko-key inline-flex min-h-12 items-center gap-2 rounded-full bg-[#ffd23f] px-7 text-[15px] font-bold text-[#1d1b33] shadow-[0_14px_30px_-12px_rgba(0,0,0,0.5)] transition-transform hover:-translate-y-[1px] focus:outline-none focus-visible:ring-4 focus-visible:ring-white motion-reduce:transition-none"
             >
               <KeyRound size={18} aria-hidden />

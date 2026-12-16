@@ -15,6 +15,7 @@ Toplam **57 dosya** (19 cümle × 3 dil).
    - İngilizce → `public/kalko/ses/en/`
    - Almanca → `public/kalko/ses/de/`
 5. Bir dilin dosyaları eksikse Kalko o dilde tarayıcının sesiyle konuşmaya devam eder.
+6. Bir mp3'ü ekledikten ya da değiştirdikten sonra sürüm kodlarını yenileyin: `KALKO_WRITE_LIST=1 npx vitest run tests/unit/kalko-voice-lines.test.ts`. Ses adresleri içerikten türeyen bir sürüm taşır; böylece tarayıcı ve Cloudflare önbelleği eski sesi çalmaz.
 
 ## Türkçe (`public/kalko/ses/tr/`)
 

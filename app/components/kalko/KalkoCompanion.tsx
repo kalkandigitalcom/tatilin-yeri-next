@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { usePathname } from "next/navigation";
-import { X } from "lucide-react";
 
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { localeOfPath } from "@/lib/i18n/routing/url";
@@ -22,14 +21,13 @@ import { KALKO_OPEN_EVENT } from "./kalko-events";
        değişmez.
      • Villa sayfasında oturum başına bir kez ipucu verir.
      • Rezervasyon onay sayfasında kutlar.
-     • × ile oturum boyunca gizlenir (sessionStorage).
+     • Her zaman görünür (kapatma düğmesi yok).
    Ses çalmaz (otomatik ses yok); yalnız konuşma balonu ve hâl.
    Sohbet penceresinin kodu yalnız niyet edilince yüklenir.
    =============================================================== */
 
 const FAV_KEY = "maki_favorites";
 const FAV_EVENT = "maki:favorites:change";
-const HIDE_KEY = "kalko-gizli";
 const TIP_KEY = "kalko-ipucu";
 const HELLO_KEY = "kalko-selam";
 
@@ -61,17 +59,10 @@ function setSessionFlag(key: string): void {
   }
 }
 
-const subscribeNoop = () => () => {};
-
 export default function KalkoCompanion({ whatsappHref }: { whatsappHref: string | null }) {
   const pathname = usePathname() ?? "/";
   const locale = localeOfPath(pathname);
   const t = getDictionary(locale).home.kalko;
-
-  /* SSR'de gizli; istemcide oturum tercihi okunur (hydration uyumlu). */
-  const storedHidden = useSyncExternalStore(subscribeNoop, () => sessionFlag(HIDE_KEY), () => true);
-  const [hiddenNow, setHiddenNow] = useState(false);
-  const hidden = storedHidden || hiddenNow;
 
   const [open, setOpen] = useState(false);
   const [Overlay, setOverlay] = useState<ComponentType<KalkoOverlayProps> | null>(null);
@@ -128,7 +119,6 @@ export default function KalkoCompanion({ whatsappHref }: { whatsappHref: string 
 
   /* Sayfaya göre: rezervasyon kutlaması, villa ipucu, oturumda bir kez selam. */
   useEffect(() => {
-    if (hidden) return;
     let delayTimer = 0;
     if (BOOKED_PATH.test(pathname)) {
       delayTimer = window.setTimeout(() => react(t.companionBooked, "found", 7000), 800);
@@ -144,19 +134,22 @@ export default function KalkoCompanion({ whatsappHref }: { whatsappHref: string 
       }, 8000);
     }
     return () => window.clearTimeout(delayTimer);
-  }, [pathname, hidden, react, t.companionBooked, t.companionVillaTip, t.companionHello]);
+  }, [pathname, react, t.companionBooked, t.companionVillaTip, t.companionHello]);
 
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
-  const hide = () => {
-    setSessionFlag(HIDE_KEY);
-    setHiddenNow(true);
-    setBubble(null);
-  };
+  /* Sayfa değişince (geri tuşu, başka bir bağlantı) sohbet penceresi kapanır;
+     köşedeki Kalko sayfa geçişlerinde yerinde kalır. */
+  const lastPathRef = useRef(pathname);
+  useEffect(() => {
+    if (lastPathRef.current === pathname) return;
+    lastPathRef.current = pathname;
+    setOpen(false);
+  }, [pathname]);
 
   return (
     <>
-      {!hidden && !open && (
+      {!open && (
         <div className="fixed bottom-24 left-3 z-40 flex items-end gap-2 print:hidden md:bottom-6 md:left-5">
           <div className="relative">
             <button
@@ -170,14 +163,6 @@ export default function KalkoCompanion({ whatsappHref }: { whatsappHref: string 
               className="flex h-[76px] w-[76px] items-center justify-center rounded-full border-2 border-[#ffd23f] bg-white shadow-[0_14px_30px_-12px_rgba(11,31,58,0.55)] transition-transform hover:-translate-y-0.5 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#02aae5]/50 motion-reduce:transition-none"
             >
               <KalkoMascot size={64} accent="#02aae5" mood={mood} />
-            </button>
-            <button
-              type="button"
-              onClick={hide}
-              aria-label={t.companionHide}
-              className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#1d1b33] text-white shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd23f]"
-            >
-              <X size={12} aria-hidden />
             </button>
           </div>
           <div aria-live="polite" className="max-w-[220px]">
