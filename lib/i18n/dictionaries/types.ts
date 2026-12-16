@@ -698,6 +698,50 @@ export type Dictionary = {
       voiceError: string;
       voicePrivacy: string;
     };
+    /** 🏠 ADDITIVE — "Kalko ile Villa Bul" (Kalkan Digital AI maskotu).
+     *  Ücretsiz: kural tabanlı ayrıştırıcı + tarayıcı sesi. Tokenlar: {parts} · {n}. */
+    kalko: {
+      openButton: string;
+      openBadge: string;
+      name: string;
+      close: string;
+      poke: string;
+      statusReady: string;
+      statusListening: string;
+      statusThinking: string;
+      statusTalking: string;
+      soundOn: string;
+      soundOff: string;
+      newSearch: string;
+      greeting: string;
+      inputLabel: string;
+      placeholder: string;
+      send: string;
+      voiceDone: string;
+      emptyQuery: string;
+      found: string;
+      guests: string;
+      dateNote: string;
+      unsupportedNote: string;
+      nothing1: string;
+      nothing2: string;
+      error: string;
+      criteriaLabel: string;
+      showResults: string;
+      ouch1: string;
+      ouch2: string;
+      ouch3: string;
+      chipsLabel: string;
+      chip1Label: string;
+      chip1Query: string;
+      chip2Label: string;
+      chip2Query: string;
+      chip3Label: string;
+      chip3Query: string;
+      chip4Label: string;
+      chip4Query: string;
+      poweredBy: string;
+    };
     advantages: {
       sectionAriaLabel: string;
       experienceTitle: string;

@@ -3,6 +3,7 @@
 import {
   useCallback,
   useId,
+  useRef,
   useState,
   type ComponentType,
   type KeyboardEvent,
@@ -12,6 +13,9 @@ import { CalendarDays, Sparkles } from "lucide-react";
 
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
+
+import KalkoMascot from "@/app/components/kalko/KalkoMascot";
+import type { KalkoOverlayProps } from "@/app/components/kalko/KalkoOverlay";
 
 import type { HeroAiSearchProps } from "./HeroAiSearch";
 
@@ -31,6 +35,9 @@ import type { HeroAiSearchProps } from "./HeroAiSearch";
    • AI paneli (ayrıştırıcı + sözlük + zod) yalnız sekmeye niyet
      edildiğinde (`hover/focus/click`) `import()` ile yüklenir → ana
      sayfanın ilk JS yükü artmaz (VillaCard 7C ile aynı desen).
+   • 🏠 "Kalko ile Villa Bul" (ADDITIVE): sekme değil, tam ekran
+     sohbet açan ayrı bir düğme. Overlay kodu yalnız niyet edildiğinde
+     (`hover/focus/click`) yüklenir; iki sekmenin davranışı değişmez.
    =============================================================== */
 
 type Mode = "date" | "ai";
@@ -48,6 +55,17 @@ export default function HeroSearchModes({
   const [aiOpened, setAiOpened] = useState(false);
   const [AiPanel, setAiPanel] = useState<ComponentType<HeroAiSearchProps> | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  const kalkoDict = getDictionary(locale).home.kalko;
+  const [kalkoOpen, setKalkoOpen] = useState(false);
+  const [KalkoPanel, setKalkoPanel] = useState<ComponentType<KalkoOverlayProps> | null>(null);
+  const kalkoButtonRef = useRef<HTMLButtonElement>(null);
+
+  const loadKalko = useCallback(() => {
+    if (KalkoPanel) return;
+    import("@/app/components/kalko/KalkoOverlay")
+      .then((m) => setKalkoPanel(() => m.default))
+      .catch(() => setLoadFailed(true));
+  }, [KalkoPanel]);
 
   const loadAi = useCallback(() => {
     if (AiPanel) return;
@@ -88,10 +106,11 @@ export default function HeroSearchModes({
 
   return (
     <div className="relative mt-12 md:mt-16">
+      <div className="mb-3 flex flex-wrap items-stretch gap-2">
       <div
         role="tablist"
         aria-label={dict.tabsAriaLabel}
-        className="mb-3 flex w-full gap-2 md:w-auto"
+        className="flex w-full gap-2 md:w-auto"
       >
         <button
           type="button"
@@ -155,6 +174,28 @@ export default function HeroSearchModes({
             <span className={mode === "ai" ? "hero-ai-text hero-ai-flow relative" : "relative"}>
               {dict.tabAi}
             </span>
+          </span>
+        </button>
+      </div>
+        {/* 🏠 Kalko ile Villa Bul — tam ekran sohbeti açar (sekme değil). */}
+        <button
+          ref={kalkoButtonRef}
+          type="button"
+          aria-haspopup="dialog"
+          onMouseEnter={loadKalko}
+          onFocus={loadKalko}
+          onClick={() => {
+            loadKalko();
+            setKalkoOpen(true);
+          }}
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border-2 border-[#ffd23f] bg-[#0b1b3a]/75 py-1 pl-1.5 pr-4 text-[13.5px] font-semibold text-white backdrop-blur-md transition-transform duration-300 hover:-translate-y-[1px] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:w-auto"
+        >
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white">
+            <KalkoMascot size={30} accent="#02aae5" />
+          </span>
+          {kalkoDict.openButton}
+          <span className="rounded-full bg-[#ffd23f] px-2 py-0.5 text-[10.5px] font-bold tracking-[0.06em] text-[#1d1b33]">
+            {kalkoDict.openBadge}
           </span>
         </button>
       </div>
@@ -234,6 +275,15 @@ export default function HeroSearchModes({
             </div>
           )}
         </div>
+      )}
+      {kalkoOpen && KalkoPanel && (
+        <KalkoPanel
+          locale={locale}
+          onClose={() => {
+            setKalkoOpen(false);
+            kalkoButtonRef.current?.focus();
+          }}
+        />
       )}
     </div>
   );
