@@ -7,7 +7,7 @@ import {
   useCallback,
   useRef,
 } from "react";
-import { Loader2 } from "lucide-react";
+import { Copy, Loader2 } from "lucide-react";
 
 /* 🛡️ Fiyat okuma/yazma artık server action üzerinden (villa.repository /
    villa-price.service / @/lib/db client bundle'a girmez). Write server
@@ -36,6 +36,8 @@ import { buildDayDiscountedPriceMap } from "./pricing-calendar/_helpers/discount
 import PricingCalendarNav from "./pricing-calendar/_components/PricingCalendarNav";
 import MonthBlock from "./pricing-calendar/_components/MonthBlock";
 import PricingRangeDrawer from "./pricing-calendar/_components/PricingRangeDrawer";
+import CopyPricesDialog from "./pricing-calendar/_components/CopyPricesDialog";
+import { cleanCopyPrices } from "./pricing-calendar/_helpers/copy-prices";
 
 /* 🛡️ FAZ 27 — calculateNights reuse. BookingSidebar (Faz 26B),
    /arama, VillaCard, reservation create — hepsi bu helper ile
@@ -143,6 +145,9 @@ export default function PricingCalendarCanvas({
   const [drawerError, setDrawerError] = useState<string>("");
   /* Migration 110 — dönem minimum gecesi (boş string = villa genel değeri). */
   const [drawerMinStay, setDrawerMinStay] = useState<string>("");
+  /* Fiyat kopyalama penceresi (başka villadan al). */
+  const [copyOpen, setCopyOpen] = useState<boolean>(false);
+  const [copyError, setCopyError] = useState<string>("");
 
   const persistAndNotify = useCallback(
     async (updated: PricingCanvasRange[]): Promise<void> => {
@@ -413,6 +418,34 @@ export default function PricingCalendarCanvas({
       setSaving(false);
     }
   };
+  /* ---------- BAŞKA VILLADAN KOPYALA ----------
+     Kaynak dönemler mevcut persistAndNotify ile yazılır (replace-all;
+     EDIT → savePricingData, CREATE → yalnız parent state). */
+  const handleCopyFrom = async (
+    source: PricingCanvasRange[]
+  ) => {
+    const rows = cleanCopyPrices(source);
+    if (rows.length === 0) {
+      setCopyError("Kaynak villada kopyalanacak fiyat yok");
+      return;
+    }
+    setSaving(true);
+    setCopyError("");
+    try {
+      await persistAndNotify(rows);
+      setCopyOpen(false);
+      if (villaId) {
+        await loadData();
+      } else {
+        setPrices(rows);
+      }
+    } catch (err) {
+      setCopyError(err instanceof Error ? err.message : "Bilinmeyen hata");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const closeDrawer = () => {
     if (saving) return;
     setDrawerOpen(false);
@@ -490,6 +523,20 @@ export default function PricingCalendarCanvas({
           pricesCount={prices.length}
           minPrice={minPrice}
           maxPrice={maxPrice}
+          action={
+            <button
+              type="button"
+              onClick={() => {
+                setCopyError("");
+                setCopyOpen(true);
+              }}
+              disabled={loading || saving}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--color-stone-700)] border border-[var(--color-stone-200)] hover:bg-[var(--color-sand-50)] transition disabled:opacity-50"
+            >
+              <Copy size={13} />
+              Başka villadan kopyala
+            </button>
+          }
         />
 
         {/* CALENDAR BODY — desktop'ta 3 ay yanyana, tablet 2, mobil 1 */}
@@ -544,6 +591,20 @@ export default function PricingCalendarCanvas({
           onSave={handleSavePrice}
           onDelete={handleDeleteRange}
           onClose={closeDrawer}
+        />
+      )}
+
+      {copyOpen && (
+        <CopyPricesDialog
+          targetVillaId={villaId}
+          targetCurrency={villa?.currency ?? null}
+          currentCount={prices.length}
+          saving={saving}
+          error={copyError}
+          onConfirm={(rows) => void handleCopyFrom(rows)}
+          onClose={() => {
+            if (!saving) setCopyOpen(false);
+          }}
         />
       )}
     </div>

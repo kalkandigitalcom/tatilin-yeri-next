@@ -24,11 +24,14 @@ export default function PricingCalendarNav({
   pricesCount,
   minPrice,
   maxPrice,
+  action,
 }: {
   setAnchorMonth: React.Dispatch<React.SetStateAction<Date>>;
   pricesCount: number;
   minPrice: number;
   maxPrice: number;
+  /** Sağ tarafa eklenen ek düğme (ör. "Başka villadan kopyala"). */
+  action?: React.ReactNode;
 }) {
   return (
     <div className="flex items-center justify-between gap-2 mb-4">
@@ -62,6 +65,7 @@ export default function PricingCalendarNav({
         </button>
       </div>
 
+      <div className="flex items-center gap-3">
       {pricesCount > 0 && (
         <span className="text-[11px] text-[var(--color-stone-500)] tabular-nums">
           {formatTRY(minPrice)}
@@ -71,6 +75,8 @@ export default function PricingCalendarNav({
           {formatTRY(maxPrice)}
         </span>
       )}
+      {action}
+      </div>
     </div>
   );
 }

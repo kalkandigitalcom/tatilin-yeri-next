@@ -110,3 +110,38 @@ export async function savePricingData(
      (değişmemiş) veriyle yeniden kurar — bayat veri üretmez. */
   invalidateVillasCache("admin.pricing.save");
 }
+
+/* ===============================================================
+   🛡️ FİYAT KOPYALAMA — kaynak villa listesi
+   ===============================================================
+   "Başka villadan fiyat kopyala" penceresi için silinmemiş villaların
+   id + ad listesi (aktif/pasif ikisi de). Hedef villa listeden çıkarılır.
+   Yazma YOK: kopyalama, kaynak fiyatları `loadPricingData` ile okunup
+   mevcut `savePricingData` (replace-all) ile hedefe yazılarak yapılır —
+   yeni yazma yolu açılmadı. */
+export type PriceCopySource = {
+  id: string;
+  label: string;
+  isActive: boolean;
+};
+
+export async function listPriceCopySources(
+  excludeVillaId?: string
+): Promise<PriceCopySource[]> {
+  await requirePermission("villas");
+  const { data, error } = await villaRepository.findAdminSelectList(false);
+  if (error || !data) return [];
+  return (data as {
+    id: string;
+    title: string | null;
+    real_title?: string | null;
+    is_active?: boolean | null;
+  }[])
+    .filter((v) => v.id !== excludeVillaId)
+    .map((v) => ({
+      id: v.id,
+      label: (v.real_title || v.title || "İsimsiz villa").trim(),
+      isActive: v.is_active !== false,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, "tr"));
+}
