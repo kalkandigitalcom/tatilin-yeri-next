@@ -17,6 +17,7 @@ import { getDictionary } from "@/lib/i18n/get-dictionary";
 import KalkoMascot from "@/app/components/kalko/KalkoMascot";
 import type { KalkoOverlayProps } from "@/app/components/kalko/KalkoOverlay";
 import { requestKalkoOpen } from "@/app/components/kalko/kalko-events";
+import { unlockKalkoAudio } from "@/app/components/kalko/kalko-audio";
 
 import type { HeroAiSearchProps } from "./HeroAiSearch";
 
@@ -186,6 +187,8 @@ export default function HeroSearchModes({
           onMouseEnter={loadKalko}
           onFocus={loadKalko}
           onClick={() => {
+            /* Dokunuşun içinde ses kilidini aç (Kalko'nun selamı engellenmesin). */
+            unlockKalkoAudio();
             /* Köşedeki Kalko (WhatsApp bağlantısıyla) açarsa o; yoksa buradaki pencere. */
             if (requestKalkoOpen()) return;
             loadKalko();

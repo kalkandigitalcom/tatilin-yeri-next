@@ -9,6 +9,7 @@ import { localeOfPath } from "@/lib/i18n/routing/url";
 import KalkoMascot, { type KalkoMood } from "./KalkoMascot";
 import type { KalkoOverlayProps } from "./KalkoOverlay";
 import { KALKO_OPEN_EVENT } from "./kalko-events";
+import { unlockKalkoAudio } from "./kalko-audio";
 
 /* ===============================================================
    🏠 KALKO — SİTEDE YOL ARKADAŞI (köşedeki mini Kalko)
@@ -155,7 +156,10 @@ export default function KalkoCompanion({ whatsappHref }: { whatsappHref: string 
             <button
               ref={buttonRef}
               type="button"
-              onClick={openChat}
+              onClick={() => {
+                unlockKalkoAudio();
+                openChat();
+              }}
               onMouseEnter={load}
               onFocus={load}
               aria-haspopup="dialog"
@@ -169,7 +173,10 @@ export default function KalkoCompanion({ whatsappHref }: { whatsappHref: string 
             {bubble && (
               <button
                 type="button"
-                onClick={openChat}
+                onClick={() => {
+                  unlockKalkoAudio();
+                  openChat();
+                }}
                 className="mb-6 rounded-2xl rounded-bl-sm border border-[#1d1b33]/10 bg-white px-3.5 py-2.5 text-left text-[13.5px] font-medium leading-snug text-[#1d1b33] shadow-[0_12px_28px_-14px_rgba(11,31,58,0.55)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#02aae5]"
               >
                 {bubble}

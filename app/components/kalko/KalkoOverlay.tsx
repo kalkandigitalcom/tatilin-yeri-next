@@ -50,6 +50,7 @@ import {
   type KalkoConversation,
 } from "./kalko-history";
 import { speakLines } from "./kalko-voice";
+import { unlockKalkoAudio } from "./kalko-audio";
 import { voiceLineUrl, type VoiceLineId } from "./kalko-voice-lines";
 
 /* ===============================================================
@@ -491,6 +492,9 @@ export default function KalkoOverlay({
       aria-modal="true"
       aria-labelledby={titleId}
       onPointerMove={onPointerMove}
+      /* Her dokunuş / tuş, ses oynatıcısının kilidini açık tutar (Safari / iOS). */
+      onPointerDownCapture={unlockKalkoAudio}
+      onKeyDownCapture={unlockKalkoAudio}
       className="fixed inset-0 z-[200] flex flex-col overflow-y-auto bg-[#0b1f3a] text-white"
     >
       <KalkoScene phase={phaseOfDay} />
